@@ -31,7 +31,7 @@ window.GALLERY_DATA = {
       },
       {
         label: "At 66 Today",
-        title: "Forty-Five Originals & Growing",
+        title: "Unhurried Originals from Home",
         text: "Working by natural light in India, she creates deeply felt handmade originals—uniting devotional warmth, luminous gold leaf, rich oil pastel colour, serene acrylic, and quiet monochrome storytelling."
       }
     ]

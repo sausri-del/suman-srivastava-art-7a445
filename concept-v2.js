@@ -418,10 +418,9 @@
     if (!dom.filterBar) return;
     dom.filterBar.innerHTML = '';
 
-    const items = [{ id: 'all', name: 'All Works', count: PAINTINGS.length }];
+    const items = [{ id: 'all', name: 'All Works' }];
     MEDIUMS.forEach((m) => {
-      const count = PAINTINGS.filter((p) => p.medium === m.id).length;
-      items.push({ id: m.id, name: m.name, count });
+      items.push({ id: m.id, name: m.name });
     });
 
     items.forEach((item) => {
@@ -435,11 +434,7 @@
       const nameSpan = document.createElement('span');
       nameSpan.textContent = item.name;
 
-      const countSpan = document.createElement('span');
-      countSpan.className = 'filter-pill-count';
-      countSpan.textContent = '(' + item.count + ')';
-
-      btn.append(nameSpan, countSpan);
+      btn.append(nameSpan);
       btn.addEventListener('click', () => setFilter(item.id));
       dom.filterBar.appendChild(btn);
     });
@@ -599,11 +594,12 @@
 
   function renderCollection() {
     const filtered = getFilteredPaintings();
-    const total = filtered.length;
 
     if (dom.filterSummary) {
       dom.filterSummary.textContent =
-        'Showing ' + total + ' original ' + (total === 1 ? 'work' : 'works');
+        state.activeFilter === 'all'
+          ? 'Curated studio collection'
+          : 'Selected ' + getMediumName(state.activeFilter).toLowerCase() + ' works';
     }
 
     if (state.viewMode === 'slide') {
@@ -828,7 +824,7 @@
     }
     if (dom.lightboxCatTop) dom.lightboxCatTop.textContent = 'CAT. ' + item.catalogNumber;
     if (dom.lightboxCounter) {
-      dom.lightboxCounter.textContent = (state.lightboxIndex + 1) + ' / ' + state.lightboxList.length;
+      dom.lightboxCounter.textContent = getMediumName(item.medium);
     }
     if (dom.lightboxCatalog) dom.lightboxCatalog.textContent = 'CAT. ' + item.catalogNumber;
     if (dom.lightboxMediumDot) dom.lightboxMediumDot.style.background = getMediumAccent(item.medium);
@@ -1195,28 +1191,27 @@
      ------------------------------------------------------------------------ */
   function buildShowreelSlides(mode) {
     if (mode === 'all') {
-      return PAINTINGS.map((painting, i) => ({
+      return PAINTINGS.map((painting) => ({
         type: 'painting',
         duration: SHOWREEL_SLIDE_MS,
         painting,
-        label: pad2(i + 1) + ' / ' + pad2(PAINTINGS.length)
+        label: getMediumName(painting.medium).toUpperCase()
       }));
     }
 
     const highlightPaintings = HIGHLIGHT_IDS.map((id) => PAINTING_MAP[id]).filter(Boolean);
-    const total = highlightPaintings.length;
     const slides = [{
       type: 'intro',
       duration: SHOWREEL_INTRO_MS,
       label: 'INTRO'
     }];
 
-    highlightPaintings.forEach((painting, i) => {
+    highlightPaintings.forEach((painting) => {
       slides.push({
         type: 'painting',
         duration: SHOWREEL_SLIDE_MS,
         painting,
-        label: pad2(i + 1) + ' / ' + pad2(total)
+        label: getMediumName(painting.medium).toUpperCase()
       });
     });
 
@@ -1527,12 +1522,11 @@
   function initShowreel() {
     if (!dom.showreelModal) return;
 
-    const resolvedHighlightCount = HIGHLIGHT_IDS.filter((id) => Boolean(PAINTING_MAP[id])).length;
     dom.showreelModal.querySelectorAll('[data-reel-mode]').forEach((btn) => {
       if (btn.dataset.reelMode === 'highlights') {
-        btn.textContent = 'Highlights (' + resolvedHighlightCount + ')';
+        btn.textContent = 'Highlights';
       } else if (btn.dataset.reelMode === 'all') {
-        btn.textContent = 'All ' + PAINTINGS.length;
+        btn.textContent = 'Full Collection';
       }
     });
 
