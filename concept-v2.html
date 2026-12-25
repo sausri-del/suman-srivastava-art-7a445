@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Suman Srivastava — Avant-Garde Editorial Gallery (Concept V2)</title>
-  <meta name="description" content="An avant-garde editorial exhibition showcase of 33 handmade oil pastel, charcoal, gold leaf &amp; acrylic originals by Suman Srivastava — begun again at age 66.">
+  <title>Suman Srivastava — Handmade Art Gallery</title>
+  <meta name="description" content="An avant-garde editorial exhibition showcase of 45 handmade oil pastel, charcoal, gold leaf &amp; acrylic originals by Suman Srivastava — begun again at age 66.">
   <meta name="theme-color" content="#F5F0E8">
 
   <!-- OpenGraph / Social Sharing -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="Suman Srivastava — Editorial Gallery Concept">
-  <meta property="og:description" content="Thirty-three handmade originals in charcoal, oil pastel, gold leaf &amp; acrylic by Suman Srivastava, begun again at sixty-six.">
+  <meta property="og:description" content="Forty-five handmade originals in charcoal, oil pastel, gold leaf &amp; acrylic by Suman Srivastava, begun again at sixty-six.">
   <meta property="og:image" content="assets/paintings/yashoda-and-krishna.jpg">
 
   <!-- Favicon (relative path) -->
@@ -53,16 +53,14 @@
 
         <div class="topbar-cell topbar-center">
           <a href="#top" class="wordmark" aria-label="Suman Srivastava — Return to top">
-            <span class="wordmark-line wordmark-top">SU</span>
-            <span class="wordmark-line wordmark-bottom">
+            <span class="wordmark-inline">
               <span class="wordmark-accent" aria-hidden="true"></span>
-              <span class="wordmark-bottom-text">MAN</span>
+              <span class="wordmark-text">SUMAN</span>
             </span>
           </a>
         </div>
 
         <div class="topbar-cell topbar-right">
-          <a href="index.html" class="topbar-classic-link">Classic View</a>
           <a
             href="https://www.instagram.com/kalabysuman/"
             class="topbar-ig-link"
@@ -100,12 +98,12 @@
             </ul>
           </div>
           <div class="drawer-col drawer-meta">
-            <p class="micro-label">Follow &amp; Compare</p>
+            <p class="micro-label">Follow the Studio</p>
             <a href="https://www.instagram.com/kalabysuman/" class="drawer-ext-link" id="drawer-instagram-link" target="_blank" rel="noopener noreferrer">
               Instagram @kalabysuman ↗
             </a>
-            <a href="index.html" class="drawer-classic-btn">← Classic Editorial View</a>
-            <p class="drawer-note">33 handmade originals in charcoal, oil pastel, gold leaf &amp; acrylic by Suman Srivastava.</p>
+            <button type="button" class="drawer-tour-btn" id="drawer-tour-trigger">Watch Guided Tour ▶</button>
+            <p class="drawer-note">45 handmade originals in charcoal, oil pastel, gold leaf &amp; acrylic by Suman Srivastava.</p>
           </div>
         </div>
       </nav>
@@ -257,8 +255,8 @@
               <button
                 type="button"
                 class="tour-badge hero-tour-badge"
-                data-open-artwork="yashoda-and-krishna"
-                aria-label="Begin guided exhibition tour starting at Yashoda &amp; Bal Krishna">
+                id="hero-tour-trigger"
+                aria-label="Watch guided exhibition showreel">
                 <svg class="tour-badge-svg" viewBox="0 0 120 120" aria-hidden="true">
                   <path fill="#84A9AA" stroke="#1A1A1A" stroke-width="1.2" d="M60,5 C67,13 76,6 82,15 C88,24 98,19 101,30 C104,41 114,39 114,50 C114,61 119,65 114,75 C109,85 112,92 103,99 C94,106 94,113 83,113 C72,113 69,119 59,115 C49,111 43,117 34,110 C25,103 19,106 14,96 C9,86 3,84 5,73 C7,62 1,56 7,46 C13,36 10,28 19,21 C28,14 31,6 42,7 C53,8 55,1 60,5 Z"></path>
                 </svg>
@@ -278,7 +276,7 @@
       <section class="statement-band" aria-label="Collection summary statement">
         <div class="statement-inner" data-reveal>
           <p class="statement-text">
-            <span>THIRTY-THREE HANDMADE ORIGINALS IN</span>
+            <span>FORTY-FIVE HANDMADE ORIGINALS IN</span>
             <span>CHARCOAL, OIL PASTEL, GOLD LEAF &amp; ACRYLIC —</span>
             <span>BEGUN AGAIN AT <em>SIXTY-SIX.</em></span>
           </p>
@@ -313,7 +311,7 @@
                   Grid View
                 </button>
               </div>
-              <span class="filter-summary" id="filter-summary">Showing 33 original works</span>
+              <span class="filter-summary" id="filter-summary">Showing 45 original works</span>
             </div>
           </div>
 
@@ -411,7 +409,7 @@
 
               <div class="carousel-nav-group">
                 <span class="carousel-readout" id="carousel-readout" aria-live="polite">
-                  SLIDE 01 / 11 · WORKS 1–3 OF 33
+                  SLIDE 01 / 15 · WORKS 1–3 OF 45
                 </span>
                 <div class="carousel-arrows">
                   <button
@@ -514,8 +512,8 @@
               <button
                 type="button"
                 class="studio-play-trigger"
-                data-open-artwork="yashoda-and-krishna"
-                aria-label="Step inside the studio — View full exhibition gallery">
+                id="studio-tour-trigger"
+                aria-label="Watch guided exhibition showreel">
                 <svg class="studio-ring-svg" viewBox="0 0 180 180" aria-hidden="true">
                   <defs>
                     <path id="ring-studio" d="M 90,90 m -68,0 a 68,68 0 1,1 136,0 a 68,68 0 1,1 -136,0"></path>
@@ -799,9 +797,6 @@
           <p class="bottom-colophon">
             Handmade oil pastel, charcoal, gold leaf &amp; acrylic originals by Suman Srivastava. © 2026
           </p>
-          <a href="index.html" class="bottom-compare-link">
-            Compare Classic Editorial Edition →
-          </a>
         </div>
 
         <div class="bottom-cell bottom-right">
@@ -834,7 +829,7 @@
       <div class="lightbox-topbar">
         <div class="lb-position">
           <span class="lb-cat-badge" id="lightbox-cat-top">CAT. 01</span>
-          <span class="lb-counter" id="lightbox-counter">1 / 33</span>
+          <span class="lb-counter" id="lightbox-counter">1 / 45</span>
         </div>
 
         <div class="lb-toolbar">
@@ -948,6 +943,144 @@
             <p class="lb-keyboard-hint">Use ← → keys to browse · Esc to close</p>
           </div>
         </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       CINEMATIC AUTO-PLAYING EXHIBITION SHOWREEL
+       ================================================================ -->
+  <div
+    class="showreel-modal"
+    id="showreel-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Guided Exhibition Showreel"
+    aria-hidden="true"
+    hidden>
+    <div class="showreel-backdrop" id="showreel-backdrop"></div>
+
+    <div class="showreel-shell" role="document">
+      <!-- Top Segmented Film Progress Bar -->
+      <div class="showreel-progress-bar" id="showreel-progress-bar" role="tablist" aria-label="Showreel slide progress"></div>
+
+      <!-- Top Theater Bar -->
+      <div class="showreel-topbar">
+        <div class="sr-brand-group">
+          <span class="sr-brand">SUMAN SRIVASTAVA · EXHIBITION REEL</span>
+          <span class="sr-counter" id="showreel-counter" aria-live="polite">INTRO</span>
+        </div>
+
+        <div class="sr-top-actions">
+          <div class="sr-mode-switch" role="group" aria-label="Showreel mode">
+            <button
+              type="button"
+              class="sr-mode-btn is-active"
+              data-reel-mode="highlights"
+              aria-pressed="true">
+              Highlights (12)
+            </button>
+            <button
+              type="button"
+              class="sr-mode-btn"
+              data-reel-mode="all"
+              aria-pressed="false">
+              All 45
+            </button>
+          </div>
+
+          <button
+            type="button"
+            class="sr-close-btn"
+            id="showreel-close-btn"
+            aria-label="Close exhibition showreel">
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
+              <path d="M5 5l10 10M15 5L5 15"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Cinema Stage -->
+      <div class="showreel-stage" id="showreel-stage">
+        <div class="sr-spotlight" aria-hidden="true"></div>
+
+        <!-- Opening Title Card (Highlights mode index 0) -->
+        <div class="sr-title-card" id="showreel-title-card" aria-hidden="false">
+          <span class="sr-tc-kicker">Post-Retirement Archive · 2025–2026</span>
+          <h2 class="sr-tc-name">SUMAN SRIVASTAVA</h2>
+          <p class="sr-tc-sub">Begun Again at Sixty-Six</p>
+          <span class="sr-tc-rule" aria-hidden="true"></span>
+          <p class="sr-tc-mediums">Oil Pastel · Charcoal · Gold Leaf · Acrylic</p>
+        </div>
+
+        <!-- Dual Crossfade Framed Artwork Layers -->
+        <div class="sr-art-stage" id="showreel-art-stage" hidden>
+          <div class="sr-frame sr-frame-a is-active" id="showreel-frame-a">
+            <img id="showreel-img-a" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" draggable="false">
+          </div>
+          <div class="sr-frame sr-frame-b" id="showreel-frame-b">
+            <img id="showreel-img-b" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" draggable="false">
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Editorial Caption & Cinema Controls -->
+      <div class="showreel-footer">
+        <div class="sr-caption" id="showreel-caption" hidden>
+          <div class="sr-caption-meta">
+            <span class="sr-cat" id="showreel-cat">CAT. 01</span>
+            <span class="sr-medium-pill">
+              <span class="sr-medium-dot" id="showreel-medium-dot" aria-hidden="true"></span>
+              <span id="showreel-medium-name">Charcoal &amp; Gold Leaf</span>
+            </span>
+            <span class="sr-year" id="showreel-year">2026</span>
+          </div>
+          <h3 class="sr-title" id="showreel-title">Artwork Title</h3>
+          <p class="sr-story" id="showreel-story"></p>
+        </div>
+
+        <div class="sr-controls">
+          <div class="sr-transport">
+            <button
+              type="button"
+              class="sr-ctrl-btn"
+              id="showreel-prev-btn"
+              aria-label="Previous slide">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M15 18l-6-6 6-6"></path>
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              class="sr-play-btn"
+              id="showreel-play-btn"
+              aria-pressed="true"
+              aria-label="Pause showreel">
+              <span class="sr-play-icon" id="showreel-play-icon" aria-hidden="true">❚❚</span>
+              <span id="showreel-play-label">Pause</span>
+            </button>
+
+            <button
+              type="button"
+              class="sr-ctrl-btn"
+              id="showreel-next-btn"
+              aria-label="Next slide">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 18l6-6-6-6"></path>
+              </svg>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            class="sr-inspect-btn"
+            id="showreel-inspect-btn"
+            hidden>
+            Inspect Full Frame ↗
+          </button>
+        </div>
       </div>
     </div>
   </div>

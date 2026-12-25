@@ -31,7 +31,7 @@ window.GALLERY_DATA = {
       },
       {
         label: "At 66 Today",
-        title: "Thirty-Three Originals & Growing",
+        title: "Forty-Five Originals & Growing",
         text: "Working by natural light in India, she creates deeply felt handmade originals—uniting devotional warmth, luminous gold leaf, rich oil pastel colour, serene acrylic, and quiet monochrome storytelling."
       }
     ]
@@ -67,7 +67,7 @@ window.GALLERY_DATA = {
       shortName: "Acrylic",
       accent: "#4E6E5D",
       description:
-        "Expressive painterly colour on paper—exploring whimsical dreamscapes, gentle skies, and serene imaginative sanctuaries."
+        "Expressive painterly brushwork on paper—bringing luminous waterfalls, rainy umbrellas, serene lakes, devotional symbols, and sunlit landscapes to life."
     }
   ],
   paintings: [
@@ -597,6 +597,198 @@ window.GALLERY_DATA = {
       status: "Original Work",
       story:
         "A technically daring charcoal portrait capturing glistening streams of water cascading down a face—exploring light refraction, contrast, and raw emotion.",
+      isPlaceholder: false
+    },
+    {
+      id: "rainy-day-umbrellas",
+      catalogNumber: "34",
+      title: "Umbrellas in the Rain",
+      medium: "acrylic",
+      mediumLabel: "Acrylic on Paper",
+      year: "2026",
+      dimensions: "Framed Original",
+      orientation: "portrait",
+      image: "assets/paintings/rainy-day-umbrellas.jpg",
+      featured: true,
+      status: "Original Work",
+      story:
+        "A lively cluster of scarlet, saffron, emerald, and violet umbrellas dances above shimmering rain-slicked reflections—bursting with textured brushwork, warmth, and rhythm.",
+      isPlaceholder: false
+    },
+    {
+      id: "flute-and-peacock-feather",
+      catalogNumber: "35",
+      title: "Bansuri & Morpankh",
+      medium: "acrylic",
+      mediumLabel: "Acrylic on Paper",
+      year: "2026",
+      dimensions: "Framed Original",
+      orientation: "landscape",
+      image: "assets/paintings/flute-and-peacock-feather.jpg",
+      featured: true,
+      status: "Original Work",
+      story:
+        "Krishna's jewel-inlaid flute rests across a vivid peacock feather within glowing concentric halos of crimson, saffron, and gold—a vibrant devotional emblem of grace and music.",
+      isPlaceholder: false
+    },
+    {
+      id: "countryside-homestead",
+      catalogNumber: "36",
+      title: "Sunlit Courtyard & Trees",
+      medium: "acrylic",
+      mediumLabel: "Acrylic on Paper",
+      year: "2026",
+      dimensions: "Framed Original",
+      orientation: "landscape",
+      image: "assets/paintings/countryside-homestead.jpg",
+      featured: false,
+      status: "Original Work",
+      story:
+        "Warm afternoon light filters through overarching boughs onto tiled village roofs and an ochre lane—capturing the unhurried charm of countryside stillness in expressive acrylic washes.",
+      isPlaceholder: false
+    },
+    {
+      id: "autumn-river-reflections",
+      catalogNumber: "37",
+      title: "Autumn River Reflections",
+      medium: "acrylic",
+      mediumLabel: "Acrylic on Paper",
+      year: "2026",
+      dimensions: "Framed Original",
+      orientation: "landscape",
+      image: "assets/paintings/autumn-river-reflections.jpg",
+      featured: false,
+      status: "Original Work",
+      story:
+        "Impressionistic dabs of golden amber, cerulean sky, and sunlit foliage shimmer across calm river water—an exuberant tribute to plein-air light and movement.",
+      isPlaceholder: false
+    },
+    {
+      id: "sunbeams-over-the-falls",
+      catalogNumber: "38",
+      title: "Sunbeams Over the Falls",
+      medium: "acrylic",
+      mediumLabel: "Acrylic on Paper",
+      year: "2026",
+      dimensions: "Framed Original",
+      orientation: "landscape",
+      image: "assets/paintings/sunbeams-over-the-falls.jpg",
+      featured: false,
+      status: "Original Work",
+      story:
+        "Radiant shafts of morning sunlight burst across cascading silver waterfalls and a glowing turquoise lagoon, celebrating nature's drama in luminous layered acrylic.",
+      isPlaceholder: false
+    },
+    {
+      id: "prismatic-winter-tree",
+      catalogNumber: "39",
+      title: "Tree of Many Seasons",
+      medium: "acrylic",
+      mediumLabel: "Acrylic on Paper",
+      year: "2026",
+      dimensions: "Framed Original",
+      orientation: "portrait",
+      image: "assets/paintings/prismatic-winter-tree.jpg",
+      featured: false,
+      status: "Original Work",
+      story:
+        "A jewel-toned canopy bursting with ruby, cobalt, emerald, and gold blooms beside a quiet misty winter shoreline—contrasting joyful colour against silver-grey stillness.",
+      isPlaceholder: false
+    },
+    {
+      id: "lavender-winter-dusk",
+      catalogNumber: "40",
+      title: "Lavender Winter Dusk",
+      medium: "acrylic",
+      mediumLabel: "Acrylic on Paper",
+      year: "2026",
+      dimensions: "Framed Original",
+      orientation: "landscape",
+      image: "assets/paintings/lavender-winter-dusk.jpg",
+      featured: false,
+      status: "Original Work",
+      story:
+        "Soft lilac skies and delicate frost-laden branches curve over snow-dusted tracks leading toward cozy alpine cottages glowing quietly in the evening hush.",
+      isPlaceholder: false
+    },
+    {
+      id: "emerald-waterfall-glade",
+      catalogNumber: "41",
+      title: "Emerald Waterfall Glade",
+      medium: "acrylic",
+      mediumLabel: "Acrylic on Paper",
+      year: "2026",
+      dimensions: "Framed Original",
+      orientation: "portrait",
+      image: "assets/paintings/emerald-waterfall-glade.jpg",
+      featured: false,
+      status: "Original Work",
+      story:
+        "Trailing forest vines frame a misty cascade tumbling over mossy boulders into a sparkling jade-green mountain stream.",
+      isPlaceholder: false
+    },
+    {
+      id: "lakeside-mountain-path",
+      catalogNumber: "42",
+      title: "Lakeside Mountain Path",
+      medium: "acrylic",
+      mediumLabel: "Acrylic on Paper",
+      year: "2026",
+      dimensions: "Framed Original",
+      orientation: "portrait",
+      image: "assets/paintings/lakeside-mountain-path.jpg",
+      featured: false,
+      status: "Original Work",
+      story:
+        "A winding stone-edged footpath leads past wild blooms and a solitary tree to a mirror-still alpine lake cradled beneath emerald hills and distant snow-dusted peaks.",
+      isPlaceholder: false
+    },
+    {
+      id: "spring-blossom-trail",
+      catalogNumber: "43",
+      title: "Spring Blossom Trail",
+      medium: "acrylic",
+      mediumLabel: "Acrylic on Paper",
+      year: "2026",
+      dimensions: "Framed Original",
+      orientation: "portrait",
+      image: "assets/paintings/spring-blossom-trail.jpg",
+      featured: false,
+      status: "Original Work",
+      story:
+        "An earthy garden path curves between moss-kissed rocks, fresh spring greens, and a blooming pink blossom tree—filled with hopeful warmth and morning clarity.",
+      isPlaceholder: false
+    },
+    {
+      id: "sunrise-meadow-path",
+      catalogNumber: "44",
+      title: "Sunrise Over the Meadow",
+      medium: "acrylic",
+      mediumLabel: "Acrylic on Paper",
+      year: "2026",
+      dimensions: "Framed Original",
+      orientation: "portrait",
+      image: "assets/paintings/sunrise-meadow-path.jpg",
+      featured: false,
+      status: "Original Work",
+      story:
+        "Golden dawn light spills across rolling green hills, tall pines, and a solitary blossoming tree beside a wildflower meadow path.",
+      isPlaceholder: false
+    },
+    {
+      id: "red-roof-alpine-cabin",
+      catalogNumber: "45",
+      title: "Red-Roof Alpine Cabin",
+      medium: "acrylic",
+      mediumLabel: "Acrylic on Paper",
+      year: "2026",
+      dimensions: "Framed Original",
+      orientation: "portrait",
+      image: "assets/paintings/red-roof-alpine-cabin.jpg",
+      featured: false,
+      status: "Original Work",
+      story:
+        "A bright crimson-roofed timber cabin nestles among dark evergreens and patchy spring snowfields beneath towering white-capped mountain slopes.",
       isPlaceholder: false
     }
   ]

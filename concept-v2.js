@@ -39,7 +39,12 @@
     'prismatic-gaze': { scale: 1.82, pos: '50% 42%' },
     'monarch-whisper': { scale: 1.92, pos: '50% 42%' },
     'floating-cottage-island': { scale: 1.92, pos: '50% 44%' },
-    'golden-moon-botanical': { scale: 1.92, pos: '50% 46%' }
+    'golden-moon-botanical': { scale: 1.92, pos: '50% 46%' },
+    'rainy-day-umbrellas': { scale: 2.15, pos: '52% 44%' },
+    'flute-and-peacock-feather': { scale: 1.85, pos: '50% 50%' },
+    'sunbeams-over-the-falls': { scale: 1.85, pos: '50% 50%' },
+    'prismatic-winter-tree': { scale: 1.90, pos: '50% 48%' },
+    'countryside-homestead': { scale: 1.85, pos: '50% 50%' }
   };
 
   /* Curated spotlight pairings per medium filter */
@@ -75,11 +80,30 @@
     acrylic: {
       title: 'ACRYLIC',
       description:
-        'Expressive painterly colour on paper—exploring whimsical dreamscapes, gentle skies, and serene imaginative sanctuaries.',
-      lead: 'floating-cottage-island',
-      companion: 'floating-cottage-island'
+        'Expressive painterly brushwork on paper—bringing luminous waterfalls, rainy umbrellas, serene lakes, devotional symbols, and sunlit landscapes to life.',
+      lead: 'rainy-day-umbrellas',
+      companion: 'flute-and-peacock-feather'
     }
   };
+
+  /* Highlights reel: exact 12 signature paintings spanning all 4 disciplines */
+  const HIGHLIGHT_IDS = [
+    'yashoda-and-krishna',
+    'radiant-maa-durga',
+    'gilded-quietude',
+    'kathakali-majesty',
+    'sacred-ganesha',
+    'autumn-maple-glow',
+    'golden-aura-portrait',
+    'gilded-panther',
+    'weathered-wisdom',
+    'floating-cottage-island',
+    'rainy-day-umbrellas',
+    'flute-and-peacock-feather'
+  ];
+
+  const SHOWREEL_INTRO_MS = 2600;
+  const SHOWREEL_SLIDE_MS = 5200;
 
   /* State */
   const state = {
@@ -93,7 +117,17 @@
     zoomed: false,
     panX: 0,
     panY: 0,
-    lastFocused: null
+    lastFocused: null,
+    showreelOpen: false,
+    showreelMode: 'highlights',
+    showreelSlides: [],
+    showreelIndex: 0,
+    showreelPlaying: false,
+    showreelElapsedMs: 0,
+    showreelLastTick: 0,
+    showreelRafId: null,
+    showreelActiveSlot: 'a',
+    showreelLastFocused: null
   };
 
   /* DOM References */
@@ -189,6 +223,36 @@
     lightboxStatus: document.getElementById('lightbox-status'),
     lightboxStory: document.getElementById('lightbox-story'),
     lightboxInquireBtn: document.getElementById('lightbox-inquire-btn'),
+
+    heroTourTrigger: document.getElementById('hero-tour-trigger'),
+    studioTourTrigger: document.getElementById('studio-tour-trigger'),
+    drawerTourTrigger: document.getElementById('drawer-tour-trigger'),
+
+    showreelModal: document.getElementById('showreel-modal'),
+    showreelBackdrop: document.getElementById('showreel-backdrop'),
+    showreelProgressBar: document.getElementById('showreel-progress-bar'),
+    showreelCounter: document.getElementById('showreel-counter'),
+    showreelCloseBtn: document.getElementById('showreel-close-btn'),
+    showreelStage: document.getElementById('showreel-stage'),
+    showreelTitleCard: document.getElementById('showreel-title-card'),
+    showreelArtStage: document.getElementById('showreel-art-stage'),
+    showreelFrameA: document.getElementById('showreel-frame-a'),
+    showreelImgA: document.getElementById('showreel-img-a'),
+    showreelFrameB: document.getElementById('showreel-frame-b'),
+    showreelImgB: document.getElementById('showreel-img-b'),
+    showreelCaption: document.getElementById('showreel-caption'),
+    showreelCat: document.getElementById('showreel-cat'),
+    showreelMediumDot: document.getElementById('showreel-medium-dot'),
+    showreelMediumName: document.getElementById('showreel-medium-name'),
+    showreelYear: document.getElementById('showreel-year'),
+    showreelTitle: document.getElementById('showreel-title'),
+    showreelStory: document.getElementById('showreel-story'),
+    showreelPrevBtn: document.getElementById('showreel-prev-btn'),
+    showreelPlayBtn: document.getElementById('showreel-play-btn'),
+    showreelPlayIcon: document.getElementById('showreel-play-icon'),
+    showreelPlayLabel: document.getElementById('showreel-play-label'),
+    showreelNextBtn: document.getElementById('showreel-next-btn'),
+    showreelInspectBtn: document.getElementById('showreel-inspect-btn'),
 
     toast: document.getElementById('toast')
   };
@@ -1127,6 +1191,420 @@
   }
 
   /* ------------------------------------------------------------------------
+     Cinematic Auto-Playing Exhibition Showreel
+     ------------------------------------------------------------------------ */
+  function buildShowreelSlides(mode) {
+    if (mode === 'all') {
+      return PAINTINGS.map((painting, i) => ({
+        type: 'painting',
+        duration: SHOWREEL_SLIDE_MS,
+        painting,
+        label: pad2(i + 1) + ' / ' + pad2(PAINTINGS.length)
+      }));
+    }
+
+    const highlightPaintings = HIGHLIGHT_IDS.map((id) => PAINTING_MAP[id]).filter(Boolean);
+    const total = highlightPaintings.length;
+    const slides = [{
+      type: 'intro',
+      duration: SHOWREEL_INTRO_MS,
+      label: 'INTRO'
+    }];
+
+    highlightPaintings.forEach((painting, i) => {
+      slides.push({
+        type: 'painting',
+        duration: SHOWREEL_SLIDE_MS,
+        painting,
+        label: pad2(i + 1) + ' / ' + pad2(total)
+      });
+    });
+
+    return slides;
+  }
+
+  function cancelShowreelLoop() {
+    if (state.showreelRafId !== null) {
+      cancelAnimationFrame(state.showreelRafId);
+      state.showreelRafId = null;
+    }
+  }
+
+  function preloadSlideImage(index) {
+    const slides = state.showreelSlides;
+    if (!slides.length) return;
+    const target = slides[(index + slides.length) % slides.length];
+    if (target && target.type === 'painting' && target.painting && target.painting.image) {
+      const pre = new Image();
+      pre.src = target.painting.image;
+    }
+  }
+
+  function renderShowreelProgressBar() {
+    if (!dom.showreelProgressBar) return;
+    const slides = state.showreelSlides;
+    dom.showreelProgressBar.innerHTML = '';
+    dom.showreelProgressBar.classList.toggle('is-dense', slides.length > 15);
+
+    slides.forEach((slide, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sr-segment';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', String(idx === state.showreelIndex));
+      btn.setAttribute(
+        'aria-label',
+        slide.type === 'intro'
+          ? 'Jump to opening title card'
+          : 'Jump to ' + slide.painting.title
+      );
+
+      const track = document.createElement('span');
+      track.className = 'sr-segment-track';
+
+      const fill = document.createElement('span');
+      fill.className = 'sr-segment-fill';
+
+      track.appendChild(fill);
+      btn.appendChild(track);
+      btn.addEventListener('click', () => goToShowreelSlide(idx));
+      dom.showreelProgressBar.appendChild(btn);
+    });
+
+    updateShowreelProgressVisuals(0);
+  }
+
+  function updateShowreelProgressVisuals(activeFraction) {
+    if (!dom.showreelProgressBar) return;
+    const segments = dom.showreelProgressBar.children;
+    for (let i = 0; i < segments.length; i += 1) {
+      const seg = segments[i];
+      const fill = seg.querySelector('.sr-segment-fill');
+      const isDone = i < state.showreelIndex;
+      const isCurrent = i === state.showreelIndex;
+      seg.classList.toggle('is-done', isDone);
+      seg.setAttribute('aria-selected', String(isCurrent));
+      if (fill) {
+        if (isDone) fill.style.transform = 'scaleX(1)';
+        else if (isCurrent) fill.style.transform = 'scaleX(' + activeFraction.toFixed(4) + ')';
+        else fill.style.transform = 'scaleX(0)';
+      }
+    }
+  }
+
+  function syncPlayButtonUI() {
+    if (!dom.showreelModal) return;
+    dom.showreelModal.classList.toggle('is-paused', !state.showreelPlaying);
+    if (dom.showreelPlayBtn) {
+      dom.showreelPlayBtn.setAttribute('aria-pressed', String(state.showreelPlaying));
+      dom.showreelPlayBtn.setAttribute(
+        'aria-label',
+        state.showreelPlaying ? 'Pause showreel' : 'Play showreel'
+      );
+    }
+    if (dom.showreelPlayIcon) dom.showreelPlayIcon.textContent = state.showreelPlaying ? '❚❚' : '▶';
+    if (dom.showreelPlayLabel) dom.showreelPlayLabel.textContent = state.showreelPlaying ? 'Pause' : 'Play';
+  }
+
+  function applyKenBurns(frameEl, slideIndex) {
+    if (!frameEl) return;
+    frameEl.classList.remove('kb-0', 'kb-1', 'kb-2', 'kb-3');
+    void frameEl.offsetWidth;
+    frameEl.classList.add('kb-' + (slideIndex % 4));
+  }
+
+  function showCurrentShowreelSlide(immediate) {
+    const slide = state.showreelSlides[state.showreelIndex];
+    if (!slide) return;
+
+    if (dom.showreelCounter) dom.showreelCounter.textContent = slide.label;
+
+    if (slide.type === 'intro') {
+      if (dom.showreelArtStage) dom.showreelArtStage.hidden = true;
+      if (dom.showreelCaption) dom.showreelCaption.hidden = true;
+      if (dom.showreelInspectBtn) dom.showreelInspectBtn.hidden = true;
+
+      if (dom.showreelTitleCard) {
+        dom.showreelTitleCard.hidden = false;
+        dom.showreelTitleCard.setAttribute('aria-hidden', 'false');
+        dom.showreelTitleCard.style.animation = 'none';
+        void dom.showreelTitleCard.offsetWidth;
+        dom.showreelTitleCard.style.animation = '';
+      }
+
+      preloadSlideImage(state.showreelIndex + 1);
+      return;
+    }
+
+    const painting = slide.painting;
+    if (dom.showreelTitleCard) {
+      dom.showreelTitleCard.hidden = true;
+      dom.showreelTitleCard.setAttribute('aria-hidden', 'true');
+    }
+    if (dom.showreelArtStage) dom.showreelArtStage.hidden = false;
+    if (dom.showreelInspectBtn) dom.showreelInspectBtn.hidden = false;
+
+    const incomingSlot = immediate
+      ? state.showreelActiveSlot
+      : (state.showreelActiveSlot === 'a' ? 'b' : 'a');
+    const outgoingSlot = incomingSlot === 'a' ? 'b' : 'a';
+
+    const incomingFrame = incomingSlot === 'a' ? dom.showreelFrameA : dom.showreelFrameB;
+    const incomingImg = incomingSlot === 'a' ? dom.showreelImgA : dom.showreelImgB;
+    const outgoingFrame = outgoingSlot === 'a' ? dom.showreelFrameA : dom.showreelFrameB;
+
+    if (incomingImg) {
+      incomingImg.src = painting.image;
+      incomingImg.alt = painting.title + ', ' + painting.mediumLabel + ' by Suman Srivastava';
+    }
+
+    if (outgoingFrame && outgoingFrame !== incomingFrame) {
+      outgoingFrame.classList.remove('is-active');
+    }
+
+    if (incomingFrame) {
+      applyKenBurns(incomingFrame, state.showreelIndex);
+      incomingFrame.classList.add('is-active');
+    }
+
+    state.showreelActiveSlot = incomingSlot;
+
+    if (dom.showreelCaption) {
+      dom.showreelCaption.hidden = false;
+      dom.showreelCaption.style.animation = 'none';
+      void dom.showreelCaption.offsetWidth;
+      dom.showreelCaption.style.animation = '';
+    }
+    if (dom.showreelCat) dom.showreelCat.textContent = 'CAT. ' + painting.catalogNumber;
+    if (dom.showreelMediumDot) dom.showreelMediumDot.style.background = getMediumAccent(painting.medium);
+    if (dom.showreelMediumName) dom.showreelMediumName.textContent = getMediumName(painting.medium);
+    if (dom.showreelYear) dom.showreelYear.textContent = painting.year;
+    if (dom.showreelTitle) dom.showreelTitle.textContent = painting.title;
+    if (dom.showreelStory) dom.showreelStory.textContent = painting.story || '';
+
+    preloadSlideImage(state.showreelIndex + 1);
+  }
+
+  function showreelTick(now) {
+    if (!state.showreelOpen || !state.showreelPlaying) {
+      state.showreelRafId = null;
+      return;
+    }
+
+    const slide = state.showreelSlides[state.showreelIndex];
+    if (!slide) {
+      state.showreelRafId = null;
+      return;
+    }
+
+    const delta = Math.max(0, now - state.showreelLastTick);
+    state.showreelLastTick = now;
+    state.showreelElapsedMs += delta;
+
+    const frac = Math.min(1, state.showreelElapsedMs / slide.duration);
+    updateShowreelProgressVisuals(frac);
+
+    if (state.showreelElapsedMs >= slide.duration) {
+      state.showreelElapsedMs = 0;
+      state.showreelIndex = (state.showreelIndex + 1) % state.showreelSlides.length;
+      showCurrentShowreelSlide(false);
+      updateShowreelProgressVisuals(0);
+    }
+
+    state.showreelRafId = requestAnimationFrame(showreelTick);
+  }
+
+  function startShowreelLoop() {
+    cancelShowreelLoop();
+    state.showreelPlaying = true;
+    state.showreelLastTick = performance.now();
+    syncPlayButtonUI();
+    state.showreelRafId = requestAnimationFrame(showreelTick);
+  }
+
+  function pauseShowreelLoop() {
+    cancelShowreelLoop();
+    state.showreelPlaying = false;
+    syncPlayButtonUI();
+  }
+
+  function toggleShowreelPlay() {
+    if (!state.showreelOpen) return;
+    if (state.showreelPlaying) pauseShowreelLoop();
+    else startShowreelLoop();
+  }
+
+  function goToShowreelSlide(index) {
+    const len = state.showreelSlides.length;
+    if (!len) return;
+    const prevWasIntro = state.showreelSlides[state.showreelIndex] && state.showreelSlides[state.showreelIndex].type === 'intro';
+    state.showreelIndex = ((index % len) + len) % len;
+    state.showreelElapsedMs = 0;
+    state.showreelLastTick = performance.now();
+    showCurrentShowreelSlide(prevWasIntro);
+    updateShowreelProgressVisuals(0);
+    if (state.showreelPlaying) {
+      cancelShowreelLoop();
+      state.showreelRafId = requestAnimationFrame(showreelTick);
+    }
+  }
+
+  function setShowreelMode(mode) {
+    if (mode !== 'highlights' && mode !== 'all') return;
+    state.showreelMode = mode;
+    state.showreelSlides = buildShowreelSlides(mode);
+    state.showreelIndex = 0;
+    state.showreelElapsedMs = 0;
+    state.showreelLastTick = performance.now();
+
+    if (dom.showreelModal) {
+      dom.showreelModal.querySelectorAll('[data-reel-mode]').forEach((btn) => {
+        const active = btn.dataset.reelMode === mode;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    }
+
+    renderShowreelProgressBar();
+    showCurrentShowreelSlide(true);
+    if (state.showreelPlaying) {
+      cancelShowreelLoop();
+      state.showreelRafId = requestAnimationFrame(showreelTick);
+    }
+  }
+
+  function openShowreel(triggerEl) {
+    if (!dom.showreelModal) return;
+    state.showreelLastFocused = triggerEl || document.activeElement;
+    state.showreelOpen = true;
+    state.showreelMode = 'highlights';
+    state.showreelSlides = buildShowreelSlides('highlights');
+    state.showreelIndex = 0;
+    state.showreelElapsedMs = 0;
+    state.showreelActiveSlot = 'a';
+
+    dom.showreelModal.querySelectorAll('[data-reel-mode]').forEach((btn) => {
+      const active = btn.dataset.reelMode === 'highlights';
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+
+    renderShowreelProgressBar();
+    showCurrentShowreelSlide(true);
+
+    dom.showreelModal.hidden = false;
+    dom.showreelModal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+
+    requestAnimationFrame(() => {
+      dom.showreelModal.classList.add('is-open');
+      if (dom.showreelCloseBtn) dom.showreelCloseBtn.focus();
+    });
+
+    startShowreelLoop();
+  }
+
+  function closeShowreel(skipRestoreFocus) {
+    if (!dom.showreelModal || !state.showreelOpen) return;
+    state.showreelOpen = false;
+    cancelShowreelLoop();
+    state.showreelPlaying = false;
+    syncPlayButtonUI();
+
+    dom.showreelModal.classList.remove('is-open');
+    dom.showreelModal.setAttribute('aria-hidden', 'true');
+    if (!state.lightboxOpen) document.body.style.overflow = '';
+
+    setTimeout(() => {
+      if (!state.showreelOpen) dom.showreelModal.hidden = true;
+    }, 300);
+
+    if (!skipRestoreFocus && state.showreelLastFocused && typeof state.showreelLastFocused.focus === 'function') {
+      state.showreelLastFocused.focus();
+    }
+  }
+
+  function initShowreel() {
+    if (!dom.showreelModal) return;
+
+    const resolvedHighlightCount = HIGHLIGHT_IDS.filter((id) => Boolean(PAINTING_MAP[id])).length;
+    dom.showreelModal.querySelectorAll('[data-reel-mode]').forEach((btn) => {
+      if (btn.dataset.reelMode === 'highlights') {
+        btn.textContent = 'Highlights (' + resolvedHighlightCount + ')';
+      } else if (btn.dataset.reelMode === 'all') {
+        btn.textContent = 'All ' + PAINTINGS.length;
+      }
+    });
+
+    if (dom.heroTourTrigger) {
+      dom.heroTourTrigger.addEventListener('click', () => openShowreel(dom.heroTourTrigger));
+    }
+
+    if (dom.studioTourTrigger) {
+      dom.studioTourTrigger.addEventListener('click', () => openShowreel(dom.studioTourTrigger));
+    }
+
+    if (dom.drawerTourTrigger) {
+      dom.drawerTourTrigger.addEventListener('click', () => {
+        if (dom.drawerToggle && dom.drawer) {
+          dom.drawerToggle.setAttribute('aria-expanded', 'false');
+          dom.drawer.hidden = true;
+        }
+        openShowreel(dom.drawerToggle || dom.drawerTourTrigger);
+      });
+    }
+
+    if (dom.showreelCloseBtn) dom.showreelCloseBtn.addEventListener('click', () => closeShowreel(false));
+    if (dom.showreelBackdrop) dom.showreelBackdrop.addEventListener('click', () => closeShowreel(false));
+    if (dom.showreelPlayBtn) dom.showreelPlayBtn.addEventListener('click', toggleShowreelPlay);
+    if (dom.showreelPrevBtn) dom.showreelPrevBtn.addEventListener('click', () => goToShowreelSlide(state.showreelIndex - 1));
+    if (dom.showreelNextBtn) dom.showreelNextBtn.addEventListener('click', () => goToShowreelSlide(state.showreelIndex + 1));
+
+    dom.showreelModal.querySelectorAll('[data-reel-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => setShowreelMode(btn.dataset.reelMode));
+    });
+
+    if (dom.showreelInspectBtn) {
+      dom.showreelInspectBtn.addEventListener('click', () => {
+        const currentSlide = state.showreelSlides[state.showreelIndex];
+        if (!currentSlide || currentSlide.type !== 'painting' || !currentSlide.painting) return;
+
+        const targetPainting = currentSlide.painting;
+        const paintingList = state.showreelSlides
+          .filter((s) => s.type === 'painting' && s.painting)
+          .map((s) => s.painting);
+        const listIdx = paintingList.findIndex((p) => p.id === targetPainting.id);
+        const opener = state.showreelLastFocused;
+
+        closeShowreel(true);
+        openLightbox(paintingList.length ? paintingList : PAINTINGS, listIdx >= 0 ? listIdx : 0);
+        if (opener) state.lastFocused = opener;
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (!state.showreelOpen) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeShowreel(false);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        goToShowreelSlide(state.showreelIndex + 1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        goToShowreelSlide(state.showreelIndex - 1);
+      } else if (e.key === ' ' || e.code === 'Space') {
+        const active = document.activeElement;
+        const isOtherButton = active && active.tagName === 'BUTTON' && active !== dom.showreelPlayBtn;
+        if (!isOtherButton) {
+          e.preventDefault();
+          toggleShowreelPlay();
+        }
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------------
      Safe Scroll Reveals (with immediate check + 1600ms safety fallback)
      ------------------------------------------------------------------------ */
   function initReveals() {
@@ -1180,6 +1658,7 @@
   initCarouselControls();
   initCutoutTriggers();
   initLightbox();
+  initShowreel();
   initInquiryForm();
   initReveals();
 })();

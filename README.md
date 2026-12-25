@@ -1,6 +1,6 @@
 # Suman Srivastava — Handmade Art Gallery
 
-A warm editorial online gallery showcasing **33 original handmade paintings** by **Suman Srivastava** (age 66), created after her return to art following retirement (2025–2026).
+A warm editorial online gallery showcasing **45 original handmade paintings** by **Suman Srivastava** (age 66), created after her return to art following retirement (2025–2026).
 
 - **Instagram:** [@kalabysuman](https://www.instagram.com/kalabysuman/)
 - **Connected Repositories:**
@@ -11,12 +11,12 @@ A warm editorial online gallery showcasing **33 original handmade paintings** by
 
 ## Collection Overview
 
-The gallery features **33 original works** spanning four distinct disciplines (2025–2026):
+The gallery features **45 original works** spanning four distinct disciplines (2025–2026):
 
 - **15 Charcoal** — Meditative monochrome studies drawn in willow and compressed charcoal, capturing sacred devotion (*Sacred Ganesha*, *Devotion — Lord Hanuman*), expressive portraiture, wildlife, and atmospheric scenes.
+- **13 Acrylic** — Expressive painterly brushwork on paper, bringing luminous waterfalls, rainy umbrellas (*Umbrellas in the Rain*), serene alpine lakes, devotional symbols (*Bansuri & Morpankh*), sunlit landscapes, and whimsical dreamscapes (*The Floating Sanctuary*) to life.
 - **12 Oil Pastel** — Rich, buttery pigment layered and blended by hand, spanning devotional radiance (*Shakti — Radiant Maa Durga*, *Kathakali Majesty*), vibrant portraiture (*Prismatic Gaze*, *Sunburst Reflections*), autumn light, and botanical studies.
 - **5 Charcoal & Gold Leaf** — Velvety charcoal paired with hand-applied gold leaf (*Yashoda & Bal Krishna*, *Gilded Quietude*, *Golden Aura*, *Gilded Panther*, *Golden Moon & Leaves*).
-- **1 Acrylic** — Expressive painterly colour on paper exploring whimsical dreamscapes (*The Floating Sanctuary*).
 
 ---
 
@@ -41,10 +41,10 @@ suman-srivastava-art/
 ├── favicon.svg                 # Terracotta & ivory "SS" serif monogram
 ├── .nojekyll                   # Disables Jekyll processing on GitHub Pages
 ├── data/
-│   └── paintings.js            # Artist bio, 4 mediums, and 33-work catalog (window.GALLERY_DATA)
+│   └── paintings.js            # Artist bio, 4 mediums, and 45-work catalog (window.GALLERY_DATA)
 ├── assets/
 │   ├── studio-table.png        # Studio still-life image
-│   └── paintings/              # 33 original handmade painting photographs (.jpg)
+│   └── paintings/              # 45 original handmade painting photographs (.jpg)
 ├── HOW-TO-ADD-PAINTINGS.md     # Non-technical guide to adding future photos & editing catalog
 └── README.md                   # Project overview (this file)
 ```
@@ -53,7 +53,7 @@ suman-srivastava-art/
 
 ## Adding New Artwork
 
-All 33 works in the catalog are Suman Srivastava's original handmade paintings from 2025–2026.
+All 45 works in the catalog are Suman Srivastava's original handmade paintings from 2025–2026.
 
 For step-by-step instructions on uploading future paintings and adding entries to `data/paintings.js` directly in the GitHub web interface, see **[HOW-TO-ADD-PAINTINGS.md](HOW-TO-ADD-PAINTINGS.md)**.
 
