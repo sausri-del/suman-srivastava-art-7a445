@@ -1,6 +1,7 @@
 /* ==========================================================================
    Suman Srivastava — Handmade Art Gallery Application
-   Pure vanilla ES6+, zero external runtime dependencies, GitHub Pages ready.
+   Pure vanilla ES6+, zero external runtime dependencies.
+   Supports Netlify Forms + graceful static fallback (GitHub Pages / local).
    ========================================================================== */
 
 (function () {
@@ -10,6 +11,7 @@
   if (!data || !data.artist || !Array.isArray(data.paintings) || !Array.isArray(data.mediums)) {
     const grid = document.getElementById('gallery-grid');
     if (grid) {
+      grid.hidden = false;
       grid.textContent = 'Gallery catalogue data is currently unavailable. Please refresh the page.';
     }
     return;
@@ -19,12 +21,28 @@
   const mediums = data.mediums;
   const paintings = data.paintings;
   const mediumMap = new Map(mediums.map((m) => [m.id, m]));
+  const prefersReducedMotion =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function getItemsPerSlide() {
+    const w = window.innerWidth;
+    if (w >= 1024) return 3;
+    if (w >= 640) return 2;
+    return 1;
+  }
 
   // Application State
   const state = {
     activeFilter: 'all',
+    viewMode: 'slide',
     visiblePaintings: paintings.slice(),
+    perSlide: getItemsPerSlide(),
+    currentSlide: 0,
+    totalSlides: 1,
+    filterSwitchTimer: null,
     lightboxOpen: false,
+    lightboxCloseTimer: null,
     lightboxIndex: 0,
     zoomed: false,
     lastFocusedElement: null,
@@ -33,13 +51,17 @@
     dragStartY: 0,
     scrollStartX: 0,
     scrollStartY: 0,
-    toastTimer: null
+    toastTimer: null,
+    revealObserver: null
   };
 
   // Cached DOM references
   const els = {
     header: document.getElementById('site-header'),
     headerName: document.getElementById('header-artist-name'),
+    scrollProgress: document.getElementById('scroll-progress'),
+    navInstagramLink: document.getElementById('nav-instagram-link'),
+    mobileInstagramLink: document.getElementById('mobile-instagram-link'),
     menuToggle: document.getElementById('menu-toggle'),
     mobileNav: document.getElementById('mobile-nav'),
 
@@ -48,6 +70,7 @@
     factMediums: document.getElementById('fact-mediums'),
     factAge: document.getElementById('fact-age'),
     factWorks: document.getElementById('fact-works'),
+    heroFrameFigure: document.getElementById('hero-frame-figure'),
     heroTrigger: document.getElementById('hero-artwork-trigger'),
     heroMediaBox: document.getElementById('hero-media-box'),
     heroImage: document.getElementById('hero-image'),
@@ -56,8 +79,21 @@
     heroPlaqueMeta: document.getElementById('hero-plaque-meta'),
 
     filterBar: document.getElementById('filter-bar'),
+    viewSlideBtn: document.getElementById('view-slide-btn'),
+    viewGridBtn: document.getElementById('view-grid-btn'),
     filterStatus: document.getElementById('filter-status'),
     sampleNotice: document.getElementById('sample-notice'),
+
+    showcaseShell: document.getElementById('showcase-shell'),
+    showcaseViewport: document.getElementById('showcase-viewport'),
+    showcaseTrack: document.getElementById('showcase-track'),
+    showcaseControls: document.getElementById('showcase-controls'),
+    showcaseProgressBar: document.getElementById('showcase-progress-bar'),
+    showcasePrevBtn: document.getElementById('showcase-prev-btn'),
+    showcaseNextBtn: document.getElementById('showcase-next-btn'),
+    showcaseReadout: document.getElementById('showcase-readout'),
+    showcaseDots: document.getElementById('showcase-dots'),
+
     galleryGrid: document.getElementById('gallery-grid'),
     galleryEmpty: document.getElementById('gallery-empty'),
 
@@ -68,6 +104,9 @@
     storyLead: document.getElementById('story-lead'),
     storyQuote: document.getElementById('story-quote'),
     storyParagraphs: document.getElementById('story-paragraphs'),
+    storyInstagramWrap: document.getElementById('story-instagram-wrap'),
+    storyInstagramLink: document.getElementById('story-instagram-link'),
+    storyInstagramText: document.getElementById('story-instagram-text'),
     chaptersGrid: document.getElementById('chapters-grid'),
 
     inquireLocation: document.getElementById('inquire-location'),
@@ -75,20 +114,28 @@
     inquireEmailLink: document.getElementById('inquire-email-link'),
     inquireInstagramWrap: document.getElementById('inquire-instagram-wrap'),
     inquireInstagramLink: document.getElementById('inquire-instagram-link'),
+    inquireStaticNote: document.getElementById('inquire-static-note'),
+    inquireStaticHandle: document.getElementById('inquire-static-handle'),
 
     inquiryForm: document.getElementById('inquiry-form'),
     inquiryArtwork: document.getElementById('inquiry-artwork'),
     inquiryName: document.getElementById('inquiry-name'),
     inquiryEmail: document.getElementById('inquiry-email'),
     inquiryMessage: document.getElementById('inquiry-message'),
+    inquirySubmitBtn: document.getElementById('inquiry-submit-btn'),
     errorName: document.getElementById('error-name'),
     errorEmail: document.getElementById('error-email'),
     errorMessage: document.getElementById('error-message'),
     inquiryConfirmation: document.getElementById('inquiry-confirmation'),
+    confirmationTitle: document.getElementById('confirmation-title'),
+    confirmationSub: document.getElementById('confirmation-sub'),
     notePreview: document.getElementById('note-preview'),
     copyNoteBtn: document.getElementById('copy-note-btn'),
+    instagramNoteBtn: document.getElementById('instagram-note-btn'),
     mailtoNoteBtn: document.getElementById('mailto-note-btn'),
     newNoteBtn: document.getElementById('new-note-btn'),
+
+    footerInstagramLink: document.getElementById('footer-instagram-link'),
 
     lightbox: document.getElementById('lightbox'),
     lightboxBackdrop: document.getElementById('lightbox-backdrop'),
@@ -103,6 +150,7 @@
     lightboxPrevBtn: document.getElementById('lightbox-prev-btn'),
     lightboxNextBtn: document.getElementById('lightbox-next-btn'),
     lightboxViewport: document.getElementById('lightbox-viewport'),
+    lightboxFrameInner: document.getElementById('lightbox-frame-inner'),
     lightboxImage: document.getElementById('lightbox-image'),
     lightboxCatalog: document.getElementById('lightbox-catalog'),
     lightboxMediumDot: document.getElementById('lightbox-medium-dot'),
@@ -127,6 +175,10 @@
     if (className) node.className = className;
     if (typeof text === 'string') node.textContent = text;
     return node;
+  }
+
+  function pad2(num) {
+    return String(num).padStart(2, '0');
   }
 
   function showToast(message) {
@@ -199,10 +251,242 @@
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   }
 
+  function getCleanInstagramHandle() {
+    const raw = typeof artist.instagramHandle === 'string' ? artist.instagramHandle.trim() : '';
+    if (!raw) return '';
+    return raw
+      .replace(/^https?:\/\/(www\.)?instagram\.com\//i, '')
+      .split(/[?#]/)[0]
+      .replace(/\/+$/g, '')
+      .replace(/^@+/, '')
+      .trim();
+  }
+
   function normalizeInstagramUrl(handle) {
-    const cleaned = handle.trim().replace(/^@/, '');
+    if (!handle) return '';
+    const cleaned = String(handle)
+      .trim()
+      .replace(/^https?:\/\/(www\.)?instagram\.com\//i, '')
+      .split(/[?#]/)[0]
+      .replace(/\/+$/g, '')
+      .replace(/^@+/, '')
+      .trim();
     if (!cleaned) return '';
-    return 'https://instagram.com/' + encodeURIComponent(cleaned);
+    return 'https://www.instagram.com/' + encodeURIComponent(cleaned) + '/';
+  }
+
+  /* --------------------------------------------------------------------------
+     Instagram Integration Everywhere (Header, Mobile, Story, Inquire, Footer)
+     -------------------------------------------------------------------------- */
+  function hydrateInstagramLinks() {
+    const cleaned = getCleanInstagramHandle();
+    const url = normalizeInstagramUrl(cleaned);
+    const displayHandle = cleaned ? '@' + cleaned : '';
+
+    // 1. Desktop header icon
+    if (els.navInstagramLink) {
+      if (url) {
+        els.navInstagramLink.href = url;
+        els.navInstagramLink.setAttribute('aria-label', 'Instagram ' + displayHandle);
+        els.navInstagramLink.title = 'Instagram ' + displayHandle;
+        els.navInstagramLink.hidden = false;
+      } else {
+        els.navInstagramLink.hidden = true;
+      }
+    }
+
+    // 2. Mobile drawer link
+    if (els.mobileInstagramLink) {
+      if (url) {
+        els.mobileInstagramLink.href = url;
+        els.mobileInstagramLink.textContent = 'Instagram · ' + displayHandle;
+        els.mobileInstagramLink.hidden = false;
+      } else {
+        els.mobileInstagramLink.hidden = true;
+      }
+    }
+
+    // 3. Her Story link
+    if (els.storyInstagramWrap && els.storyInstagramLink && els.storyInstagramText) {
+      if (url) {
+        els.storyInstagramLink.href = url;
+        els.storyInstagramText.textContent = "Follow Suman's studio on Instagram " + displayHandle;
+        els.storyInstagramWrap.hidden = false;
+      } else {
+        els.storyInstagramWrap.hidden = true;
+      }
+    }
+
+    // 4. Inquire aside row
+    if (els.inquireInstagramWrap && els.inquireInstagramLink) {
+      if (url) {
+        els.inquireInstagramLink.href = url;
+        els.inquireInstagramLink.textContent = displayHandle;
+        els.inquireInstagramWrap.hidden = false;
+      } else {
+        els.inquireInstagramWrap.hidden = true;
+      }
+    }
+
+    if (els.inquireStaticHandle) {
+      if (displayHandle) {
+        els.inquireStaticHandle.textContent = displayHandle;
+      } else if (els.inquireStaticNote) {
+        els.inquireStaticNote.textContent =
+          'Send your inquiry directly through this form—no trackers or accounts required. You can also copy your formatted note after submitting.';
+      }
+    }
+
+    // 5. Confirmation button
+    if (els.instagramNoteBtn) {
+      if (url) {
+        els.instagramNoteBtn.href = url;
+        els.instagramNoteBtn.textContent = 'Message ' + displayHandle;
+        els.instagramNoteBtn.hidden = false;
+      } else {
+        els.instagramNoteBtn.hidden = true;
+      }
+    }
+
+    // 6. Footer link
+    if (els.footerInstagramLink) {
+      if (url) {
+        els.footerInstagramLink.href = url;
+        els.footerInstagramLink.textContent = 'Instagram ' + displayHandle;
+        els.footerInstagramLink.hidden = false;
+      } else {
+        els.footerInstagramLink.hidden = true;
+      }
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+     Scroll Progress Hairline & Scroll-Triggered Reveals
+     -------------------------------------------------------------------------- */
+  function initScrollProgress() {
+    if (!els.scrollProgress || prefersReducedMotion) return;
+    let ticking = false;
+
+    const update = () => {
+      ticking = false;
+      const doc = document.documentElement;
+      const maxScroll = Math.max(0, doc.scrollHeight - window.innerHeight);
+      const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+      els.scrollProgress.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
+    };
+
+    const onScrollOrResize = () => {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(update);
+      }
+    };
+
+    window.addEventListener('scroll', onScrollOrResize, { passive: true });
+    window.addEventListener('resize', onScrollOrResize, { passive: true });
+    update();
+  }
+
+  function revealElement(el) {
+    if (!el) return;
+    el.classList.add('is-revealed');
+    if (state.revealObserver) {
+      state.revealObserver.unobserve(el);
+    }
+  }
+
+  function registerRevealTargets(root) {
+    const scope = root || document;
+    const targets = scope.querySelectorAll('[data-reveal]:not(.is-revealed)');
+    if (targets.length === 0) return;
+
+    if (!document.documentElement.classList.contains('reveal-ready')) {
+      targets.forEach((el) => el.classList.add('is-revealed'));
+      return;
+    }
+
+    const vh = window.innerHeight || 800;
+    targets.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < vh * 0.96) {
+        revealElement(el);
+      } else if (state.revealObserver) {
+        state.revealObserver.observe(el);
+      } else {
+        revealElement(el);
+      }
+    });
+  }
+
+  function initScrollReveals() {
+    const canObserve = 'IntersectionObserver' in window && !prefersReducedMotion;
+    if (!canObserve) return;
+
+    document.documentElement.classList.add('reveal-ready');
+
+    state.revealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            revealElement(entry.target);
+          }
+        });
+      },
+      {
+        threshold: 0.08,
+        rootMargin: '0px 0px -36px 0px'
+      }
+    );
+
+    registerRevealTargets(document);
+
+    // 1600ms safety fallback so nothing can ever stay hidden at opacity: 0
+    window.setTimeout(() => {
+      document.querySelectorAll('[data-reveal]:not(.is-revealed)').forEach((el) => {
+        revealElement(el);
+      });
+    }, 1600);
+  }
+
+  /* --------------------------------------------------------------------------
+     Subtle Desktop Hero Tilt / Parallax (Fine Pointer Only)
+     -------------------------------------------------------------------------- */
+  function initHeroTilt() {
+    if (!els.heroFrameFigure || prefersReducedMotion) return;
+    if (typeof window.matchMedia !== 'function') return;
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (!finePointer) return;
+
+    let rafId = null;
+    let targetX = 0;
+    let targetY = 0;
+
+    const apply = () => {
+      rafId = null;
+      els.heroFrameFigure.style.transform =
+        'perspective(1200px) rotateX(' + targetX.toFixed(2) + 'deg) rotateY(' + targetY.toFixed(2) + 'deg)';
+    };
+
+    els.heroFrameFigure.addEventListener('pointermove', (e) => {
+      const rect = els.heroFrameFigure.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const nx = (e.clientX - rect.left) / rect.width - 0.5;
+      const ny = (e.clientY - rect.top) / rect.height - 0.5;
+      const maxDeg = 2.5;
+      targetY = nx * maxDeg * 2;
+      targetX = -ny * maxDeg * 2;
+      els.heroFrameFigure.classList.add('is-tilting');
+      if (!rafId) rafId = window.requestAnimationFrame(apply);
+    });
+
+    els.heroFrameFigure.addEventListener('pointerleave', () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      els.heroFrameFigure.classList.remove('is-tilting');
+      els.heroFrameFigure.style.transform = '';
+    });
   }
 
   /* --------------------------------------------------------------------------
@@ -269,13 +553,13 @@
     }
 
     if (els.factMediums) {
-      els.factMediums.textContent = mediums.length + ' Disciplines';
+      els.factMediums.textContent = mediums.length + (mediums.length === 1 ? ' Discipline' : ' Disciplines');
     }
     if (els.factAge && artist.age) {
       els.factAge.textContent = 'Age ' + artist.age;
     }
     if (els.factWorks) {
-      els.factWorks.textContent = paintings.length + (paintings.length === 1 ? ' Work' : ' Works');
+      els.factWorks.textContent = paintings.length + (paintings.length === 1 ? ' Original' : ' Originals');
     }
 
     if (heroArtwork && els.heroImage) {
@@ -294,7 +578,74 @@
   }
 
   /* --------------------------------------------------------------------------
-     Filter Bar & Collection Grid
+     Shared Artwork Card Builder
+     -------------------------------------------------------------------------- */
+  function buildArtworkCard(painting, eager) {
+    const orientationClass =
+      painting.orientation === 'landscape'
+        ? 'is-landscape'
+        : painting.orientation === 'square'
+        ? 'is-square'
+        : 'is-portrait';
+
+    const card = createEl('article', 'art-card ' + orientationClass);
+    card.dataset.id = painting.id;
+    card.dataset.medium = painting.medium;
+
+    const trigger = createEl('button', 'art-card-trigger');
+    trigger.type = 'button';
+    trigger.setAttribute(
+      'aria-label',
+      'View ' + painting.title + ', ' + painting.mediumLabel + (painting.dimensions ? ', ' + painting.dimensions : '')
+    );
+
+    const mat = createEl('div', 'museum-mat art-card-mat');
+    const bevel = createEl('div', 'museum-bevel');
+    const mediaBox = createEl('div', 'artwork-media-box art-card-media');
+
+    const img = document.createElement('img');
+    img.src = painting.image;
+    img.alt = painting.title + ' — ' + painting.mediumLabel + ' by ' + artist.name;
+    img.loading = eager ? 'eager' : 'lazy';
+    img.decoding = 'async';
+    bindImageFallback(img, mediaBox);
+
+    mediaBox.appendChild(img);
+    bevel.appendChild(mediaBox);
+    mat.appendChild(bevel);
+    trigger.appendChild(mat);
+
+    const label = createEl('div', 'wall-label');
+    const labelTop = createEl('div', 'wall-label-top');
+    labelTop.appendChild(createEl('span', 'art-cat', 'CAT. ' + painting.catalogNumber));
+    if (painting.status) {
+      labelTop.appendChild(createEl('span', 'art-status', painting.status));
+    }
+
+    const title = createEl('h3', 'art-title', painting.title);
+
+    const metaRow = createEl('div', 'art-meta-row');
+    metaRow.appendChild(createEl('span', null, painting.mediumLabel));
+    if (painting.dimensions) {
+      metaRow.appendChild(createEl('span', 'art-meta-sep', '·'));
+      metaRow.appendChild(createEl('span', null, painting.dimensions));
+    }
+
+    label.appendChild(labelTop);
+    label.appendChild(title);
+    label.appendChild(metaRow);
+    trigger.appendChild(label);
+
+    trigger.addEventListener('click', () => {
+      openLightboxById(painting.id, trigger);
+    });
+
+    card.appendChild(trigger);
+    return card;
+  }
+
+  /* --------------------------------------------------------------------------
+     Filter Bar, View Toggle, Slide Showcase & Grid Wall
      -------------------------------------------------------------------------- */
   function renderFilters() {
     if (!els.filterBar) return;
@@ -336,10 +687,197 @@
     els.sampleNotice.hidden = artist.isPlaceholderCollection !== true;
   }
 
-  function renderGallery() {
+  function prefetchNearbySlides(slideIdx) {
+    if (!els.showcaseTrack) return;
+    const slides = els.showcaseTrack.children;
+    for (let i = Math.max(0, slideIdx - 1); i <= Math.min(slides.length - 1, slideIdx + 1); i++) {
+      slides[i].querySelectorAll('img').forEach((img) => {
+        if (img.loading === 'lazy') {
+          img.loading = 'eager';
+        }
+      });
+    }
+  }
+
+  function updateShowcaseUI(instant) {
+    if (!els.showcaseTrack) return;
+
+    const totalWorks = state.visiblePaintings.length;
+    const totalSlides = state.totalSlides;
+    state.currentSlide = Math.max(0, Math.min(state.currentSlide, Math.max(0, totalSlides - 1)));
+
+    if (instant) {
+      els.showcaseTrack.classList.add('is-dragging');
+    }
+
+    els.showcaseTrack.style.transform = 'translate3d(' + -state.currentSlide * 100 + '%, 0, 0)';
+
+    if (instant) {
+      // Force reflow so transform jumps cleanly without flash
+      void els.showcaseTrack.offsetWidth;
+      els.showcaseTrack.classList.remove('is-dragging');
+    }
+
+    // Manage accessibility & focusability of offscreen slides
+    Array.from(els.showcaseTrack.children).forEach((slideEl, idx) => {
+      const isCurrent = idx === state.currentSlide;
+      slideEl.setAttribute('aria-hidden', String(!isCurrent));
+      slideEl.querySelectorAll('.art-card-trigger').forEach((btn) => {
+        btn.tabIndex = isCurrent ? 0 : -1;
+      });
+    });
+
+    // Update Prev / Next
+    if (els.showcasePrevBtn) {
+      els.showcasePrevBtn.disabled = state.currentSlide <= 0;
+    }
+    if (els.showcaseNextBtn) {
+      els.showcaseNextBtn.disabled = state.currentSlide >= totalSlides - 1;
+    }
+
+    // Update Controls Visibility & Readout
+    if (els.showcaseControls) {
+      els.showcaseControls.classList.toggle('is-single-slide', totalSlides <= 1);
+    }
+
+    if (els.showcaseReadout) {
+      if (totalWorks === 0) {
+        els.showcaseReadout.textContent = '';
+      } else if (totalWorks === 1) {
+        els.showcaseReadout.textContent = 'Showing 1 work';
+      } else if (totalSlides === 1) {
+        els.showcaseReadout.textContent = 'Showing ' + totalWorks + ' works';
+      } else {
+        const start = state.currentSlide * state.perSlide + 1;
+        const end = Math.min(totalWorks, start + state.perSlide - 1);
+        const noun = start === end ? 'Work' : 'Works';
+        const rangeText = start === end ? String(start) : start + '–' + end;
+        els.showcaseReadout.textContent =
+          'Slide ' +
+          pad2(state.currentSlide + 1) +
+          ' / ' +
+          pad2(totalSlides) +
+          ' · ' +
+          noun +
+          ' ' +
+          rangeText +
+          ' of ' +
+          totalWorks;
+      }
+    }
+
+    // Progress hairline
+    if (els.showcaseProgressBar && totalSlides > 0) {
+      const progress = (state.currentSlide + 1) / totalSlides;
+      els.showcaseProgressBar.style.transform = 'scaleX(' + progress.toFixed(4) + ')';
+    }
+
+    // Active dot
+    if (els.showcaseDots) {
+      let activeDot = null;
+      Array.from(els.showcaseDots.children).forEach((dot, idx) => {
+        const isCurrent = idx === state.currentSlide;
+        dot.classList.toggle('is-active', isCurrent);
+        dot.setAttribute('aria-selected', String(isCurrent));
+        if (isCurrent) {
+          dot.setAttribute('aria-current', 'true');
+          activeDot = dot;
+        } else {
+          dot.removeAttribute('aria-current');
+        }
+      });
+
+      const syncDotsScrollable = () => {
+        if (!els.showcaseDots || els.showcaseDots.clientWidth === 0) return;
+        const overflows = els.showcaseDots.scrollWidth > els.showcaseDots.clientWidth + 2;
+        els.showcaseDots.classList.toggle('is-scrollable', overflows);
+        if (activeDot && overflows) {
+          const targetScroll = activeDot.offsetLeft - els.showcaseDots.clientWidth / 2 + activeDot.offsetWidth / 2;
+          els.showcaseDots.scrollTo({ left: Math.max(0, targetScroll), behavior: instant ? 'auto' : 'smooth' });
+        }
+      };
+
+      syncDotsScrollable();
+    }
+
+    prefetchNearbySlides(state.currentSlide);
+  }
+
+  function goToSlide(index, instant) {
+    const clamped = Math.max(0, Math.min(index, Math.max(0, state.totalSlides - 1)));
+    state.currentSlide = clamped;
+    updateShowcaseUI(instant);
+  }
+
+  function renderShowcase(preserveSlideIndex) {
+    if (!els.showcaseTrack || !els.showcaseDots) return;
+    els.showcaseTrack.textContent = '';
+    els.showcaseDots.textContent = '';
+
+    const list = state.visiblePaintings;
+    const perSlide = state.perSlide;
+    const totalSlides = Math.max(1, Math.ceil(list.length / perSlide));
+    state.totalSlides = totalSlides;
+
+    if (!preserveSlideIndex) {
+      state.currentSlide = 0;
+    } else {
+      state.currentSlide = Math.max(0, Math.min(state.currentSlide, totalSlides - 1));
+    }
+
+    if (list.length === 0) {
+      if (els.showcaseControls) els.showcaseControls.hidden = true;
+      return;
+    }
+
+    if (els.showcaseControls) els.showcaseControls.hidden = false;
+
+    for (let s = 0; s < totalSlides; s++) {
+      const slice = list.slice(s * perSlide, s * perSlide + perSlide);
+      const slideEl = createEl('div', 'showcase-slide');
+      slideEl.setAttribute('role', 'group');
+      slideEl.setAttribute('aria-roledescription', 'slide');
+      slideEl.setAttribute('aria-label', 'Slide ' + (s + 1) + ' of ' + totalSlides);
+
+      if (slice.length === 1 && perSlide > 1) {
+        slideEl.classList.add('is-single');
+      } else if (slice.length === 2 && perSlide === 3) {
+        slideEl.classList.add('is-pair');
+      }
+
+      // Eagerly load Slide 1 and Slide 2 so initial render and first slide step feel instant
+      const eagerSlide = s === state.currentSlide || s === state.currentSlide + 1 || s === 0 || s === 1;
+      slice.forEach((painting) => {
+        slideEl.appendChild(buildArtworkCard(painting, eagerSlide));
+      });
+
+      els.showcaseTrack.appendChild(slideEl);
+    }
+
+    // Build slide indicator pills
+    els.showcaseDots.classList.toggle('is-scrollable', totalSlides > 14);
+    for (let s = 0; s < totalSlides; s++) {
+      const dot = createEl('button', 'showcase-dot');
+      dot.type = 'button';
+      dot.setAttribute('role', 'tab');
+      dot.setAttribute('aria-label', 'Go to slide ' + (s + 1) + ' of ' + totalSlides);
+      dot.addEventListener('click', () => goToSlide(s, false));
+      els.showcaseDots.appendChild(dot);
+    }
+
+    updateShowcaseUI(true);
+  }
+
+  function renderGridWall() {
     if (!els.galleryGrid) return;
     els.galleryGrid.textContent = '';
 
+    state.visiblePaintings.forEach((painting, index) => {
+      els.galleryGrid.appendChild(buildArtworkCard(painting, index < 6));
+    });
+  }
+
+  function renderCollection(preserveSlideIndex) {
     const filtered =
       state.activeFilter === 'all'
         ? paintings.slice()
@@ -347,73 +885,40 @@
 
     state.visiblePaintings = filtered;
 
-    if (els.galleryEmpty) {
-      els.galleryEmpty.hidden = filtered.length > 0;
+    const isEmpty = filtered.length === 0;
+    if (els.galleryEmpty) els.galleryEmpty.hidden = !isEmpty;
+
+    renderShowcase(preserveSlideIndex);
+    renderGridWall();
+
+    syncViewModeVisibility();
+  }
+
+  function syncViewModeVisibility() {
+    const isEmpty = state.visiblePaintings.length === 0;
+    const isSlide = state.viewMode === 'slide';
+
+    if (els.showcaseShell) els.showcaseShell.hidden = isEmpty || !isSlide;
+    if (els.galleryGrid) els.galleryGrid.hidden = isEmpty || isSlide;
+
+    if (els.viewSlideBtn) {
+      els.viewSlideBtn.classList.toggle('is-active', isSlide);
+      els.viewSlideBtn.setAttribute('aria-pressed', String(isSlide));
     }
+    if (els.viewGridBtn) {
+      els.viewGridBtn.classList.toggle('is-active', !isSlide);
+      els.viewGridBtn.setAttribute('aria-pressed', String(!isSlide));
+    }
+  }
 
-    filtered.forEach((painting, index) => {
-      const orientationClass =
-        painting.orientation === 'landscape'
-          ? 'is-landscape'
-          : painting.orientation === 'square'
-          ? 'is-square'
-          : 'is-portrait';
-
-      const card = createEl('article', 'art-card ' + orientationClass);
-      card.dataset.id = painting.id;
-      card.dataset.medium = painting.medium;
-
-      const trigger = createEl('button', 'art-card-trigger');
-      trigger.type = 'button';
-      trigger.setAttribute(
-        'aria-label',
-        'View ' + painting.title + ', ' + painting.mediumLabel + ', ' + painting.dimensions
-      );
-
-      const mat = createEl('div', 'museum-mat art-card-mat');
-      const bevel = createEl('div', 'museum-bevel');
-      const mediaBox = createEl('div', 'artwork-media-box art-card-media');
-
-      const img = document.createElement('img');
-      img.src = painting.image;
-      img.alt = painting.title + ' — ' + painting.mediumLabel + ' by ' + artist.name;
-      img.loading = index < 3 ? 'eager' : 'lazy';
-      img.decoding = 'async';
-      bindImageFallback(img, mediaBox);
-
-      mediaBox.appendChild(img);
-      bevel.appendChild(mediaBox);
-      mat.appendChild(bevel);
-      trigger.appendChild(mat);
-
-      const label = createEl('div', 'wall-label');
-      const labelTop = createEl('div', 'wall-label-top');
-      labelTop.appendChild(createEl('span', 'art-cat', 'CAT. ' + painting.catalogNumber));
-      if (painting.status) {
-        labelTop.appendChild(createEl('span', 'art-status', painting.status));
-      }
-
-      const title = createEl('h3', 'art-title', painting.title);
-
-      const metaRow = createEl('div', 'art-meta-row');
-      metaRow.appendChild(createEl('span', null, painting.mediumLabel));
-      if (painting.dimensions) {
-        metaRow.appendChild(createEl('span', 'art-meta-sep', '·'));
-        metaRow.appendChild(createEl('span', null, painting.dimensions));
-      }
-
-      label.appendChild(labelTop);
-      label.appendChild(title);
-      label.appendChild(metaRow);
-      trigger.appendChild(label);
-
-      trigger.addEventListener('click', () => {
-        openLightboxById(painting.id, trigger);
-      });
-
-      card.appendChild(trigger);
-      els.galleryGrid.appendChild(card);
-    });
+  function setViewMode(mode) {
+    if (mode !== 'slide' && mode !== 'grid') return;
+    if (state.viewMode === mode) return;
+    state.viewMode = mode;
+    syncViewModeVisibility();
+    if (mode === 'slide') {
+      updateShowcaseUI(true);
+    }
   }
 
   function applyFilter(filterId, shouldScroll) {
@@ -427,12 +932,25 @@
       });
     }
 
-    renderGallery();
+    const doRender = () => {
+      renderCollection(false);
+      if (els.showcaseShell) {
+        els.showcaseShell.classList.remove('is-switching');
+      }
+      if (els.filterStatus) {
+        const label = filterId === 'all' ? 'all mediums' : getMediumName(filterId);
+        els.filterStatus.textContent =
+          'Showing ' + state.visiblePaintings.length + ' artworks in ' + label + '.';
+      }
+    };
 
-    if (els.filterStatus) {
-      const label = filterId === 'all' ? 'all mediums' : getMediumName(filterId);
-      els.filterStatus.textContent =
-        'Showing ' + state.visiblePaintings.length + ' artworks in ' + label + '.';
+    window.clearTimeout(state.filterSwitchTimer);
+
+    if (state.viewMode === 'slide' && els.showcaseShell && !prefersReducedMotion) {
+      els.showcaseShell.classList.add('is-switching');
+      state.filterSwitchTimer = window.setTimeout(doRender, 190);
+    } else {
+      doRender();
     }
 
     if (shouldScroll) {
@@ -443,18 +961,169 @@
     }
   }
 
+  function initShowcaseInteractions() {
+    if (els.viewSlideBtn) {
+      els.viewSlideBtn.addEventListener('click', () => setViewMode('slide'));
+    }
+    if (els.viewGridBtn) {
+      els.viewGridBtn.addEventListener('click', () => setViewMode('grid'));
+    }
+
+    if (els.showcasePrevBtn) {
+      els.showcasePrevBtn.addEventListener('click', () => goToSlide(state.currentSlide - 1, false));
+    }
+    if (els.showcaseNextBtn) {
+      els.showcaseNextBtn.addEventListener('click', () => goToSlide(state.currentSlide + 1, false));
+    }
+
+    // Keyboard arrow navigation when focus is inside .showcase-shell
+    if (els.showcaseShell) {
+      els.showcaseShell.addEventListener('keydown', (e) => {
+        if (state.viewMode !== 'slide' || state.lightboxOpen) return;
+        const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          goToSlide(state.currentSlide - 1, false);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          goToSlide(state.currentSlide + 1, false);
+        }
+      });
+    }
+
+    // Pointer / touch horizontal swipe (> 48px threshold, cancels card click on drag)
+    if (els.showcaseViewport && els.showcaseTrack) {
+      let activePointerId = null;
+      let startX = 0;
+      let startY = 0;
+      let deltaX = 0;
+      let axisLocked = null; // 'x' | 'y' | null
+      let suppressNextClick = false;
+
+      els.showcaseViewport.addEventListener(
+        'click',
+        (e) => {
+          if (suppressNextClick) {
+            e.preventDefault();
+            e.stopPropagation();
+            suppressNextClick = false;
+          }
+        },
+        true
+      );
+
+      els.showcaseViewport.addEventListener('pointerdown', (e) => {
+        if (state.viewMode !== 'slide' || state.totalSlides <= 1) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+        activePointerId = e.pointerId;
+        startX = e.clientX;
+        startY = e.clientY;
+        deltaX = 0;
+        axisLocked = null;
+        suppressNextClick = false;
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (activePointerId === null || e.pointerId !== activePointerId) return;
+
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+
+        if (!axisLocked) {
+          if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+            axisLocked = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+            if (axisLocked === 'x') {
+              els.showcaseTrack.classList.add('is-dragging');
+            }
+          } else {
+            return;
+          }
+        }
+
+        if (axisLocked !== 'x') return;
+
+        deltaX = dx;
+        const viewportWidth = els.showcaseViewport.clientWidth || 1;
+        // Soft resistance when pulling past first or last slide
+        const atStart = state.currentSlide === 0 && dx > 0;
+        const atEnd = state.currentSlide === state.totalSlides - 1 && dx < 0;
+        const effectiveDx = atStart || atEnd ? dx * 0.28 : dx;
+        const pct = -state.currentSlide * 100 + (effectiveDx / viewportWidth) * 100;
+        els.showcaseTrack.style.transform = 'translate3d(' + pct.toFixed(3) + '%, 0, 0)';
+      });
+
+      const finishDrag = (e) => {
+        if (activePointerId === null || (e && e.pointerId !== undefined && e.pointerId !== activePointerId)) return;
+        const wasHorizontal = axisLocked === 'x';
+        const finalDx = deltaX;
+
+        activePointerId = null;
+        axisLocked = null;
+        deltaX = 0;
+
+        if (!wasHorizontal) return;
+
+        els.showcaseTrack.classList.remove('is-dragging');
+
+        if (Math.abs(finalDx) > 8) {
+          suppressNextClick = true;
+          // Clear click-suppress guard shortly after pointerup in case no click fires
+          window.setTimeout(() => {
+            suppressNextClick = false;
+          }, 120);
+        }
+
+        if (finalDx <= -48 && state.currentSlide < state.totalSlides - 1) {
+          goToSlide(state.currentSlide + 1, false);
+        } else if (finalDx >= 48 && state.currentSlide > 0) {
+          goToSlide(state.currentSlide - 1, false);
+        } else {
+          goToSlide(state.currentSlide, false);
+        }
+      };
+
+      window.addEventListener('pointerup', finishDrag);
+      window.addEventListener('pointercancel', finishDrag);
+    }
+
+    // Recompute slides cleanly on breakpoint resize, preserving first visible artwork index
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        const nextPerSlide = getItemsPerSlide();
+        if (nextPerSlide !== state.perSlide) {
+          const firstVisibleArtworkIndex = state.currentSlide * state.perSlide;
+          state.perSlide = nextPerSlide;
+          state.currentSlide = Math.floor(firstVisibleArtworkIndex / nextPerSlide);
+          renderShowcase(true);
+        } else if (els.showcaseDots) {
+          els.showcaseDots.classList.toggle(
+            'is-scrollable',
+            els.showcaseDots.scrollWidth > els.showcaseDots.clientWidth + 2
+          );
+        }
+      }, 120);
+    });
+  }
+
   /* --------------------------------------------------------------------------
-     The Three Mediums Triptych
+     4-Discipline Mediums Section
      -------------------------------------------------------------------------- */
   function renderMediums() {
     if (!els.mediumsGrid) return;
     els.mediumsGrid.textContent = '';
 
-    mediums.forEach((m) => {
+    mediums.forEach((m, index) => {
       const count = countByMedium(m.id);
       const card = createEl('button', 'medium-card');
       card.type = 'button';
+      card.setAttribute('data-reveal', '');
       card.style.setProperty('--medium-accent', m.accent || '#A45334');
+      card.style.setProperty('--reveal-delay', index * 75 + 'ms');
       card.setAttribute('aria-label', 'Filter collection to ' + m.name + ' (' + count + ' works)');
 
       const top = createEl('div', 'medium-card-top');
@@ -468,7 +1137,7 @@
       card.appendChild(createEl('p', 'medium-desc', m.description));
 
       const link = createEl('span', 'medium-link');
-      link.appendChild(createEl('span', null, 'View ' + (m.shortName || m.name)));
+      link.appendChild(createEl('span', null, 'Explore Works'));
       const arrow = createEl('span', null, '→');
       arrow.setAttribute('aria-hidden', 'true');
       link.appendChild(arrow);
@@ -490,7 +1159,7 @@
       bindImageFallback(els.studioImage, els.storyMediaBox);
       els.studioImage.src = artist.studioImage;
       els.studioImage.alt =
-        'The sunlit studio table of ' + artist.name + ' with oil pastels, acrylic paints, brushes, and willow charcoal';
+        'The sunlit studio table of ' + artist.name + ' with oil pastels, charcoal, gold leaf, and acrylic brushes';
     }
 
     if (els.storyLead && artist.bioLead) {
@@ -510,8 +1179,10 @@
 
     if (els.chaptersGrid && Array.isArray(artist.chapters)) {
       els.chaptersGrid.textContent = '';
-      artist.chapters.forEach((ch) => {
+      artist.chapters.forEach((ch, idx) => {
         const li = createEl('li', 'chapter-item');
+        li.setAttribute('data-reveal', '');
+        li.style.setProperty('--reveal-delay', idx * 100 + 'ms');
         const marker = createEl('span', 'chapter-marker');
         marker.setAttribute('aria-hidden', 'true');
         li.appendChild(marker);
@@ -524,7 +1195,7 @@
   }
 
   /* --------------------------------------------------------------------------
-     Inquire / Send a Note
+     Inquire / Netlify Forms Delivery + Graceful Static Fallback
      -------------------------------------------------------------------------- */
   function initInquirySection() {
     if (els.inquireLocation && artist.location) {
@@ -539,18 +1210,6 @@
         els.inquireEmailLink.href = 'mailto:' + contactEmail;
       } else {
         els.inquireEmailWrap.hidden = true;
-      }
-    }
-
-    const igHandle = typeof artist.instagramHandle === 'string' ? artist.instagramHandle.trim() : '';
-    if (els.inquireInstagramWrap && els.inquireInstagramLink) {
-      if (igHandle) {
-        const displayHandle = igHandle.startsWith('@') ? igHandle : '@' + igHandle;
-        els.inquireInstagramWrap.hidden = false;
-        els.inquireInstagramLink.textContent = displayHandle;
-        els.inquireInstagramLink.href = normalizeInstagramUrl(igHandle);
-      } else {
-        els.inquireInstagramWrap.hidden = true;
       }
     }
 
@@ -583,7 +1242,7 @@
 
     let lastFormattedNote = '';
 
-    els.inquiryForm.addEventListener('submit', (e) => {
+    els.inquiryForm.addEventListener('submit', async (e) => {
       e.preventDefault();
 
       const name = els.inquiryName.value.trim();
@@ -629,6 +1288,45 @@
         '',
         message
       ].join('\n');
+
+      const formData = new FormData(els.inquiryForm);
+      formData.set('form-name', 'gallery-inquiry');
+      formData.set('artwork', subjectLabel);
+
+      if (els.inquirySubmitBtn) {
+        els.inquirySubmitBtn.disabled = true;
+        els.inquirySubmitBtn.textContent = 'Sending…';
+      }
+
+      let delivered = false;
+      try {
+        const res = await fetch('/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams(formData).toString()
+        });
+        delivered = res.ok;
+      } catch (err) {
+        delivered = false;
+      } finally {
+        if (els.inquirySubmitBtn) {
+          els.inquirySubmitBtn.disabled = false;
+          els.inquirySubmitBtn.textContent = 'Send Inquiry';
+        }
+      }
+
+      if (els.confirmationTitle && els.confirmationSub) {
+        if (delivered) {
+          els.confirmationTitle.textContent = 'Inquiry Sent';
+          els.confirmationSub.textContent =
+            'Thank you for writing. Your message has been delivered to ' + artist.name + '’s studio.';
+        } else {
+          els.confirmationTitle.textContent = 'Your note is ready to share';
+          els.confirmationSub.textContent = getCleanInstagramHandle()
+            ? 'Copy your formatted note below or send it directly on Instagram.'
+            : 'Copy your formatted note below to share it directly with the studio.';
+        }
+      }
 
       els.notePreview.textContent = lastFormattedNote;
 
@@ -694,7 +1392,6 @@
       els.lightboxViewport.scrollLeft = 0;
       els.lightboxViewport.scrollTop = 0;
     } else {
-      // Center scroll after frame widens
       window.requestAnimationFrame(() => {
         const vp = els.lightboxViewport;
         vp.scrollLeft = Math.max(0, (vp.scrollWidth - vp.clientWidth) / 2);
@@ -703,7 +1400,7 @@
     }
   }
 
-  function populateLightbox(painting, index, total) {
+  function populateLightbox(painting, index, total, animateSwap) {
     if (!painting) return;
 
     els.lightboxCatTop.textContent = 'CAT. ' + painting.catalogNumber;
@@ -723,6 +1420,12 @@
     els.lightboxImage.alt = painting.title + ' — ' + painting.mediumLabel + ' by ' + artist.name;
     els.lightboxCopyLabel.textContent = 'Copy Link';
 
+    if (animateSwap && els.lightboxFrameInner && !prefersReducedMotion) {
+      els.lightboxFrameInner.classList.remove('is-swapping');
+      void els.lightboxFrameInner.offsetWidth;
+      els.lightboxFrameInner.classList.add('is-swapping');
+    }
+
     setZoom(false);
 
     // Update URL hash cleanly without scrolling page
@@ -737,7 +1440,6 @@
   }
 
   function openLightboxById(id, triggerEl) {
-    // Prefer currently visible list; if artwork isn't in current filter, browse full collection
     let list = getLightboxList();
     let idx = list.findIndex((p) => p.id === id);
     if (idx === -1) {
@@ -747,11 +1449,12 @@
     }
     if (idx === -1) return;
 
+    window.clearTimeout(state.lightboxCloseTimer);
     state.lastFocusedElement = triggerEl || document.activeElement;
     state.lightboxIndex = idx;
     state.lightboxOpen = true;
 
-    populateLightbox(list[idx], idx, list.length);
+    populateLightbox(list[idx], idx, list.length, true);
 
     els.lightbox.hidden = false;
     els.lightbox.setAttribute('aria-hidden', 'false');
@@ -762,6 +1465,7 @@
     els.lightboxNextBtn.hidden = !multi;
 
     window.requestAnimationFrame(() => {
+      els.lightbox.classList.add('is-open');
       els.lightboxCloseBtn.focus();
     });
   }
@@ -770,7 +1474,7 @@
     const list = getLightboxList();
     if (list.length <= 1) return;
     state.lightboxIndex = (state.lightboxIndex + delta + list.length) % list.length;
-    populateLightbox(list[state.lightboxIndex], state.lightboxIndex, list.length);
+    populateLightbox(list[state.lightboxIndex], state.lightboxIndex, list.length, true);
   }
 
   function closeLightbox(skipHashClear) {
@@ -778,9 +1482,22 @@
     state.lightboxOpen = false;
     setZoom(false);
 
-    els.lightbox.hidden = true;
+    els.lightbox.classList.remove('is-open');
     els.lightbox.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('lightbox-open');
+
+    window.clearTimeout(state.lightboxCloseTimer);
+    const finishHide = () => {
+      if (!state.lightboxOpen) {
+        els.lightbox.hidden = true;
+      }
+    };
+
+    if (prefersReducedMotion) {
+      finishHide();
+    } else {
+      state.lightboxCloseTimer = window.setTimeout(finishHide, 260);
+    }
 
     if (!skipHashClear) {
       const currentHash = window.location.hash.replace(/^#/, '');
@@ -931,7 +1648,6 @@
     };
 
     window.addEventListener('hashchange', syncFromHash);
-    // Open automatically on initial load if hash matches a painting ID
     syncFromHash();
   }
 
@@ -940,14 +1656,19 @@
      -------------------------------------------------------------------------- */
   function init() {
     initHeader();
+    hydrateInstagramLinks();
     renderHero();
+    initHeroTilt();
     renderFilters();
     renderSampleNotice();
-    renderGallery();
+    renderCollection(false);
+    initShowcaseInteractions();
     renderMediums();
     renderStory();
     initInquirySection();
     initLightbox();
+    initScrollProgress();
+    initScrollReveals();
   }
 
   if (document.readyState === 'loading') {

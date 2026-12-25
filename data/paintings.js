@@ -3,18 +3,18 @@ window.GALLERY_DATA = {
     name: "Suman Srivastava",
     age: 66,
     tagline: "Returning to the canvas after retirement",
-    subtitle: "Handmade Oil Pastel, Acrylic & Charcoal Art",
+    subtitle: "Handmade Oil Pastel, Charcoal, Gold Leaf & Acrylic Art",
     location: "India",
     contactEmail: "",
-    instagramHandle: "",
+    instagramHandle: "kalabysuman",
     isPlaceholderCollection: false,
     heroArtworkId: "yashoda-and-krishna",
     studioImage: "assets/studio-table.png",
     bioLead:
       "After decades devoted to family, career, and everyday responsibilities, Suman Srivastava returned to the quiet table where her first love had patiently waited—paper, pigment, and unhurried morning light.",
     bioParagraphs: [
-      "Long before retirement, art lived in small margins: sketches folded inside diaries, colors observed in festive traditions, and a quiet promise to begin again once there was time to truly linger over a sheet of paper. Now, at 66, she keeps a sunlit corner of her home alive with willow charcoal, gold leaf, oil pastels, and acrylic brushes—building a growing body of original works between December 2025 and December 2026.",
-      "Her collection bridges deep Indian devotion and fearless curiosity. Sacred icons—Yashoda cradling Bal Krishna, radiant Maa Durga, Lord Ganesha, Lord Hanuman, and classical Kathakali—stand beside kintsugi-inspired charcoal and gold-leaf portraits, quiet wildlife and nature studies, glowing oil pastel botanicals, and vibrant contemporary acrylics. Each piece is finished slowly by hand, carrying warmth, patience, and the joy of a second chapter."
+      "Long before retirement, art lived in small margins: sketches folded inside diaries, colors observed in festive traditions, and a quiet promise to begin again once there was time to truly linger over a sheet of paper. Now, at 66, she keeps a sunlit corner of her home alive with oil pastels, willow and compressed charcoal, hand-applied gold leaf, and acrylic—building a growing body of original works between December 2025 and December 2026.",
+      "Her collection bridges deep Indian devotion and fearless curiosity. Luminous charcoal and gold-leaf works—Yashoda cradling Bal Krishna, kintsugi-inspired portraits, and moonlit botanicals—stand alongside meditative monochrome charcoal studies of sacred icons, expressive faces, and wildlife, rich oil pastel works spanning Maa Durga, Kathakali majesty, pop-colour portraiture, and glowing nature scenes, and a serene acrylic sanctuary. Each piece is finished slowly by hand, carrying warmth, patience, and the joy of a second chapter."
     ],
     pullQuote:
       "It is never too late to pick up the brush you laid down decades ago. At sixty-six, every blank sheet feels like a morning with no rush.",
@@ -27,31 +27,23 @@ window.GALLERY_DATA = {
       {
         label: "A New Chapter",
         title: "Stepping Back to the Table",
-        text: "Retirement opened the quiet hours she had long imagined. Beginning with atmospheric charcoal studies in late 2025, her daily practice quickly blossomed into acrylics, oil pastels, and gilded portraits."
+        text: "Retirement opened the quiet hours she had long imagined. Beginning with atmospheric charcoal studies in late 2025, her daily practice quickly blossomed into oil pastels, charcoal with gold leaf, and expressive acrylic."
       },
       {
         label: "At 66 Today",
         title: "Thirty-Three Originals & Growing",
-        text: "Working by natural light in India, she creates deeply felt handmade originals—uniting devotional warmth, luminous gold leaf, bold color, and quiet monochrome storytelling."
+        text: "Working by natural light in India, she creates deeply felt handmade originals—uniting devotional warmth, luminous gold leaf, rich oil pastel colour, serene acrylic, and quiet monochrome storytelling."
       }
     ]
   },
   mediums: [
     {
       id: "oil-pastel",
-      name: "Oil Pastels",
-      shortName: "Oil Pastels",
+      name: "Oil Pastel",
+      shortName: "Oil Pastel",
       accent: "#A45334",
       description:
-        "Rich, tactile sticks layered and blended by hand—capturing glowing autumn maples, raindrop-kissed leaves, sunset meadows, and luminous botanical studies."
-    },
-    {
-      id: "acrylic",
-      name: "Acrylic",
-      shortName: "Acrylic",
-      accent: "#4E6E5D",
-      description:
-        "Expressive brushwork and fearless color on paper—moving from radiant Maa Durga and Kathakali majesty to dreamlike landscapes and bold pop-color portraits."
+        "Rich, buttery pigment layered and blended by hand—bringing devotional radiance, vibrant portraiture, autumn light, and botanical studies to life."
     },
     {
       id: "charcoal",
@@ -59,7 +51,23 @@ window.GALLERY_DATA = {
       shortName: "Charcoal",
       accent: "#3A3530",
       description:
-        "Velvety tonal studies in charcoal, often touched with gold leaf or vermilion—uniting sacred Indian devotion, expressive portraits, and poetic wildlife scenes."
+        "Meditative monochrome studies drawn in willow and compressed charcoal—capturing expressive portraiture, wildlife, quiet stillness, and tonal depth."
+    },
+    {
+      id: "charcoal-gold",
+      name: "Charcoal & Gold Leaf",
+      shortName: "Charcoal & Gold Leaf",
+      accent: "#B8863B",
+      description:
+        "Velvety charcoal paired with hand-applied gold leaf—illuminating sacred devotion, kintsugi-inspired poise, and luminous metallic contrast."
+    },
+    {
+      id: "acrylic",
+      name: "Acrylic",
+      shortName: "Acrylic",
+      accent: "#4E6E5D",
+      description:
+        "Expressive painterly colour on paper—exploring whimsical dreamscapes, gentle skies, and serene imaginative sanctuaries."
     }
   ],
   paintings: [
@@ -67,8 +75,8 @@ window.GALLERY_DATA = {
       id: "yashoda-and-krishna",
       catalogNumber: "01",
       title: "Yashoda & Bal Krishna",
-      medium: "charcoal",
-      mediumLabel: "Charcoal & Gold Accent on Paper",
+      medium: "charcoal-gold",
+      mediumLabel: "Charcoal & Gold Leaf on Paper",
       year: "2026",
       dimensions: "Framed Original",
       orientation: "portrait",
@@ -76,15 +84,15 @@ window.GALLERY_DATA = {
       featured: true,
       status: "Original Work",
       story:
-        "Luminous, deeply tender devotional portrait of Mother Yashoda cradling young Krishna with his flute and peacock feather, rendered in velvety charcoal shading accented with warm touches of gold.",
+        "Luminous, deeply tender devotional portrait of Mother Yashoda cradling young Krishna with his flute and peacock feather, rendered in velvety charcoal shading illuminated with hand-applied gold leaf.",
       isPlaceholder: false
     },
     {
       id: "radiant-maa-durga",
       catalogNumber: "02",
       title: "Shakti — Radiant Maa Durga",
-      medium: "acrylic",
-      mediumLabel: "Acrylic on Paper",
+      medium: "oil-pastel",
+      mediumLabel: "Oil Pastel on Paper",
       year: "2026",
       dimensions: "Framed Original",
       orientation: "portrait",
@@ -92,14 +100,14 @@ window.GALLERY_DATA = {
       featured: true,
       status: "Original Work",
       story:
-        "Framed by a glowing golden halo and crescent moon, Maa Durga holds her gleaming trishul amidst warm fiery strokes—uniting serene facial poise with bold devotional colour.",
+        "Framed by a glowing golden halo and crescent moon, Maa Durga holds her gleaming trishul amidst warm, fiery oil pastel strokes—uniting serene facial poise with bold devotional colour.",
       isPlaceholder: false
     },
     {
       id: "gilded-quietude",
       catalogNumber: "03",
       title: "Gilded Quietude",
-      medium: "charcoal",
+      medium: "charcoal-gold",
       mediumLabel: "Charcoal & Gold Leaf on Paper",
       year: "2026",
       dimensions: "Framed Original",
@@ -147,8 +155,8 @@ window.GALLERY_DATA = {
       id: "kathakali-majesty",
       catalogNumber: "06",
       title: "Kathakali Majesty",
-      medium: "acrylic",
-      mediumLabel: "Acrylic on Paper",
+      medium: "oil-pastel",
+      mediumLabel: "Oil Pastel on Paper",
       year: "2026",
       dimensions: "Framed Original",
       orientation: "portrait",
@@ -156,14 +164,14 @@ window.GALLERY_DATA = {
       featured: true,
       status: "Original Work",
       story:
-        "Rich emerald green, vermilion, and antique gold celebrate the classical storytelling tradition of Kerala's Kathakali—every jewel, crown motif, and expressive gaze painted with vibrant clarity.",
+        "Rich emerald green, vermilion, and antique gold celebrate the classical storytelling tradition of Kerala's Kathakali—every jewel, crown motif, and expressive gaze rendered in layered oil pastel with vibrant clarity.",
       isPlaceholder: false
     },
     {
       id: "golden-aura-portrait",
       catalogNumber: "07",
       title: "Golden Aura",
-      medium: "charcoal",
+      medium: "charcoal-gold",
       mediumLabel: "Charcoal & Gold Leaf on Paper",
       year: "2026",
       dimensions: "Framed Original",
@@ -179,8 +187,8 @@ window.GALLERY_DATA = {
       id: "spirit-of-the-tree",
       catalogNumber: "08",
       title: "Spirit of the Tree",
-      medium: "acrylic",
-      mediumLabel: "Acrylic & Fine Ink on Paper",
+      medium: "oil-pastel",
+      mediumLabel: "Oil Pastel & Fine Ink on Paper",
       year: "2026",
       dimensions: "Framed Original",
       orientation: "portrait",
@@ -188,15 +196,15 @@ window.GALLERY_DATA = {
       featured: true,
       status: "Original Work",
       story:
-        "Swirling teal foliage and golden branches bloom from a serene profile, intertwining fine botanical linework with sunset hues in a dreamlike tribute to nature.",
+        "Swirling teal foliage and golden branches bloom from a serene profile, intertwining fine ink botanical linework with blended oil pastel sunset hues in a dreamlike tribute to nature.",
       isPlaceholder: false
     },
     {
       id: "gilded-panther",
       catalogNumber: "09",
       title: "Gilded Panther",
-      medium: "charcoal",
-      mediumLabel: "Charcoal & Gold Acrylic on Paper",
+      medium: "charcoal-gold",
+      mediumLabel: "Charcoal & Gold Leaf on Paper",
       year: "2026",
       dimensions: "Framed Original",
       orientation: "portrait",
@@ -204,7 +212,7 @@ window.GALLERY_DATA = {
       featured: true,
       status: "Original Work",
       story:
-        "Emerging from deep obsidian darkness, a roaring black panther is traced with dramatic molten-gold highlights—contrasting primal energy with delicate metallic brushwork.",
+        "Emerging from deep obsidian darkness, a roaring black panther is traced with dramatic molten-gold leaf highlights—contrasting primal energy with delicate gilded sheen.",
       isPlaceholder: false
     },
     {
@@ -243,8 +251,8 @@ window.GALLERY_DATA = {
       id: "prismatic-gaze",
       catalogNumber: "12",
       title: "Prismatic Gaze",
-      medium: "acrylic",
-      mediumLabel: "Acrylic on Paper",
+      medium: "oil-pastel",
+      mediumLabel: "Oil Pastel on Paper",
       year: "2026",
       dimensions: "Framed Original",
       orientation: "portrait",
@@ -252,7 +260,7 @@ window.GALLERY_DATA = {
       featured: false,
       status: "Original Work",
       story:
-        "Bold pop-colour planes of sunflower yellow, cobalt, violet, and magenta sculpt an upward-looking portrait—an adventurous celebration of joyful, fearless colour.",
+        "Bold pop-colour planes of sunflower yellow, cobalt, violet, and magenta layered in rich oil pastel sculpt an upward-looking portrait—an adventurous celebration of joyful, fearless colour.",
       isPlaceholder: false
     },
     {
@@ -307,8 +315,8 @@ window.GALLERY_DATA = {
       id: "golden-moon-botanical",
       catalogNumber: "16",
       title: "Golden Moon & Leaves",
-      medium: "acrylic",
-      mediumLabel: "Acrylic & Gold Leaf on Paper",
+      medium: "charcoal-gold",
+      mediumLabel: "Charcoal & Gold Leaf on Paper",
       year: "2026",
       dimensions: "Framed Original",
       orientation: "portrait",
@@ -316,7 +324,7 @@ window.GALLERY_DATA = {
       featured: false,
       status: "Original Work",
       story:
-        "A contemporary earth-toned composition where a textured gold-leaf full moon rises behind dark botanical stems and layered ochre, blush, and slate hills.",
+        "A serene contemporary composition where a textured gold-leaf full moon rises behind velvety charcoal botanical stems and softly shaded hillside silhouettes.",
       isPlaceholder: false
     },
     {
@@ -387,8 +395,8 @@ window.GALLERY_DATA = {
       id: "sunburst-sunglasses",
       catalogNumber: "21",
       title: "Sunburst Reflections",
-      medium: "acrylic",
-      mediumLabel: "Acrylic on Paper",
+      medium: "oil-pastel",
+      mediumLabel: "Oil Pastel on Paper",
       year: "2026",
       dimensions: "Framed Original",
       orientation: "portrait",
@@ -396,7 +404,7 @@ window.GALLERY_DATA = {
       featured: false,
       status: "Original Work",
       story:
-        "A lively modern pop-art portrait bursting with rainbow sunburst stripes, reflective aviator lenses, and confident ink-and-acrylic brushwork.",
+        "A lively modern pop-art portrait bursting with rainbow sunburst stripes, reflective aviator lenses, and bold hand-blended oil pastel colour.",
       isPlaceholder: false
     },
     {
@@ -531,8 +539,8 @@ window.GALLERY_DATA = {
       id: "moonlit-tide",
       catalogNumber: "30",
       title: "Moonlit Tide",
-      medium: "acrylic",
-      mediumLabel: "Acrylic on Paper",
+      medium: "charcoal",
+      mediumLabel: "Charcoal on Paper",
       year: "2026",
       dimensions: "Framed Original",
       orientation: "portrait",
@@ -540,7 +548,7 @@ window.GALLERY_DATA = {
       featured: false,
       status: "Original Work",
       story:
-        "A quiet nocturnal seascape where a pale full moon casts shimmering silver ripples across dark curling waves and distant rocky silhouettes.",
+        "A quiet nocturnal seascape in velvety charcoal where a pale full moon casts shimmering silver-grey ripples across dark curling waves and distant rocky silhouettes.",
       isPlaceholder: false
     },
     {

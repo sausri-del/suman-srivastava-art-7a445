@@ -4,20 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Suman Srivastava — Handmade Art Gallery</title>
-  <meta name="description" content="Explore the handmade oil pastel, acrylic, and charcoal artworks of Suman Srivastava — returning to her lifelong passion for art after retirement at age 66.">
+  <meta name="description" content="Explore the handmade oil pastel, charcoal, gold leaf &amp; acrylic artworks of Suman Srivastava — returning to her lifelong passion for art after retirement at age 66.">
   <meta name="theme-color" content="#F6F1E9">
 
   <!-- OpenGraph / Social Sharing -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="Suman Srivastava — Handmade Art Gallery">
-  <meta property="og:description" content="Handmade oil pastel, acrylic, and charcoal originals by Suman Srivastava, celebrating a post-retirement return to art at age 66.">
+  <meta property="og:description" content="Handmade oil pastel, charcoal, gold leaf &amp; acrylic originals by Suman Srivastava, celebrating a post-retirement return to art at age 66.">
   <meta property="og:url" content="https://sausri-del.github.io/suman-srivastava-art/">
   <meta property="og:image" content="https://sausri-del.github.io/suman-srivastava-art/assets/paintings/yashoda-and-krishna.jpg">
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Suman Srivastava — Handmade Art Gallery">
-  <meta name="twitter:description" content="Handmade oil pastel, acrylic, and charcoal originals by Suman Srivastava — a post-retirement return to the canvas.">
+  <meta name="twitter:description" content="Handmade oil pastel, charcoal, gold leaf &amp; acrylic originals by Suman Srivastava — a post-retirement return to the canvas.">
   <meta name="twitter:image" content="https://sausri-del.github.io/suman-srivastava-art/assets/paintings/yashoda-and-krishna.jpg">
 
   <!-- Favicon (relative path) -->
@@ -46,6 +46,20 @@
         <a href="#collection">Collection</a>
         <a href="#mediums">Mediums</a>
         <a href="#story">Her Story</a>
+        <a
+          href="#"
+          class="nav-social-link"
+          id="nav-instagram-link"
+          aria-label="Instagram"
+          target="_blank"
+          rel="noopener noreferrer"
+          hidden>
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="5" ry="5"></rect>
+            <circle cx="12" cy="12" r="4"></circle>
+            <circle cx="17.5" cy="6.5" r="0.9" fill="currentColor" stroke="none"></circle>
+          </svg>
+        </a>
         <a href="#inquire" class="nav-cta">Inquire</a>
       </nav>
 
@@ -67,9 +81,19 @@
         <a href="#collection" class="mobile-nav-link">Collection</a>
         <a href="#mediums" class="mobile-nav-link">Mediums</a>
         <a href="#story" class="mobile-nav-link">Her Story</a>
+        <a
+          href="#"
+          class="mobile-nav-link mobile-nav-social"
+          id="mobile-instagram-link"
+          target="_blank"
+          rel="noopener noreferrer"
+          hidden>Instagram</a>
         <a href="#inquire" class="mobile-nav-link mobile-nav-cta">Inquire</a>
       </div>
     </nav>
+
+    <!-- Ultra-thin scroll progress hairline -->
+    <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
   </header>
 
   <main id="main-content">
@@ -77,23 +101,23 @@
     <section class="hero" id="top" aria-labelledby="hero-heading">
       <div class="container hero-grid">
         <div class="hero-editorial">
-          <p class="eyebrow" id="hero-eyebrow">A Post-Retirement Return to Art · Age 66</p>
-          <h1 class="hero-title" id="hero-heading">
+          <p class="eyebrow hero-stagger" style="--stagger: 0" id="hero-eyebrow">A Post-Retirement Return to Art · Age 66</p>
+          <h1 class="hero-title hero-stagger" style="--stagger: 1" id="hero-heading">
             Quiet colour, honest line, <em>begun again.</em>
           </h1>
-          <p class="hero-intro" id="hero-intro">
-            Handmade oil pastel, acrylic, and charcoal works by Suman Srivastava—returning to a lifelong love of drawing and painting in the unhurried light of retirement.
+          <p class="hero-intro hero-stagger" style="--stagger: 2" id="hero-intro">
+            Handmade oil pastel, charcoal, gold leaf &amp; acrylic works by Suman Srivastava—returning to a lifelong love of drawing and painting in the unhurried light of retirement.
           </p>
 
-          <div class="hero-actions">
+          <div class="hero-actions hero-stagger" style="--stagger: 3">
             <a class="btn btn-primary" href="#collection">Explore the Gallery</a>
             <a class="btn btn-quiet" href="#story">Read Her Story</a>
           </div>
 
-          <dl class="facts-strip" id="facts-strip" aria-label="Gallery highlights">
+          <dl class="facts-strip hero-stagger" style="--stagger: 4" id="facts-strip" aria-label="Gallery highlights">
             <div class="fact-item">
               <dt class="fact-label">Mediums</dt>
-              <dd class="fact-value" id="fact-mediums">3 Disciplines</dd>
+              <dd class="fact-value" id="fact-mediums">4 Disciplines</dd>
             </div>
             <div class="fact-item">
               <dt class="fact-label">Second Act</dt>
@@ -107,7 +131,7 @@
         </div>
 
         <div class="hero-artwork-col">
-          <figure class="hero-frame-figure">
+          <figure class="hero-frame-figure" id="hero-frame-figure">
             <button
               type="button"
               class="hero-frame-trigger"
@@ -128,7 +152,7 @@
                 <span class="plaque-cat" id="hero-plaque-cat">CAT. 01</span>
                 <span class="plaque-main">
                   <span class="plaque-title" id="hero-plaque-title">Yashoda &amp; Bal Krishna</span>
-                  <span class="plaque-meta" id="hero-plaque-meta">Charcoal &amp; Gold Accent on Paper</span>
+                  <span class="plaque-meta" id="hero-plaque-meta">Charcoal &amp; Gold Leaf on Paper</span>
                 </span>
                 <span class="plaque-hint" aria-hidden="true">View ↗</span>
               </span>
@@ -141,21 +165,52 @@
     <!-- Filterable Collection Gallery -->
     <section class="collection-section section-pad" id="collection" aria-labelledby="collection-heading">
       <div class="container">
-        <div class="section-header collection-header">
+        <div class="section-header collection-header" data-reveal>
           <div>
             <p class="eyebrow">Catalogue Raisonné</p>
             <h2 class="section-title" id="collection-heading">The Collection</h2>
           </div>
           <p class="section-lead">
-            Select any work to enter the exhibition viewer for full-frame inspection, zoom detail, and the note behind the piece.
+            Browse by exhibition slide or view the full wall. Select any work for full-frame inspection, zoom detail, and the note behind the piece.
           </p>
         </div>
 
-        <!-- Filter Bar -->
-        <div class="filter-bar-wrap">
+        <!-- Filter Bar & View Mode Toggle -->
+        <div class="filter-bar-wrap" data-reveal>
           <div class="filter-bar" id="filter-bar" role="group" aria-label="Filter artworks by medium">
             <!-- Populated by app.js -->
           </div>
+
+          <div class="view-toggle" id="view-toggle" role="group" aria-label="Gallery view mode">
+            <button
+              type="button"
+              class="view-toggle-btn is-active"
+              id="view-slide-btn"
+              data-view="slide"
+              aria-pressed="true">
+              <svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <rect x="2" y="3.5" width="4" height="11" rx="0.6"></rect>
+                <rect x="7" y="3.5" width="4" height="11" rx="0.6"></rect>
+                <rect x="12" y="3.5" width="4" height="11" rx="0.6"></rect>
+              </svg>
+              <span>Slide View</span>
+            </button>
+            <button
+              type="button"
+              class="view-toggle-btn"
+              id="view-grid-btn"
+              data-view="grid"
+              aria-pressed="false">
+              <svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <rect x="2" y="2" width="6" height="6" rx="0.6"></rect>
+                <rect x="10" y="2" width="6" height="6" rx="0.6"></rect>
+                <rect x="2" y="10" width="6" height="6" rx="0.6"></rect>
+                <rect x="10" y="10" width="6" height="6" rx="0.6"></rect>
+              </svg>
+              <span>Grid View</span>
+            </button>
+          </div>
+
           <p class="filter-status sr-only" id="filter-status" aria-live="polite"></p>
         </div>
 
@@ -167,8 +222,58 @@
           </p>
         </div>
 
-        <!-- Gallery Wall Grid -->
-        <div class="gallery-grid" id="gallery-grid" aria-live="polite">
+        <!-- Slide-Based Exhibition Showcase (Default View) -->
+        <div
+          class="showcase-shell"
+          id="showcase-shell"
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Artwork exhibition slides"
+          data-reveal>
+          <div class="showcase-viewport" id="showcase-viewport">
+            <div class="showcase-track" id="showcase-track">
+              <!-- Populated dynamically from window.GALLERY_DATA -->
+            </div>
+          </div>
+
+          <div class="showcase-controls" id="showcase-controls">
+            <div class="showcase-progress-track" id="showcase-progress-track" aria-hidden="true">
+              <div class="showcase-progress-bar" id="showcase-progress-bar"></div>
+            </div>
+
+            <div class="showcase-controls-row">
+              <button
+                type="button"
+                class="showcase-nav-btn"
+                id="showcase-prev-btn"
+                aria-label="Previous exhibition slide">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <path d="M15 18l-6-6 6-6"></path>
+                </svg>
+              </button>
+
+              <div class="showcase-meta-center">
+                <p class="showcase-readout" id="showcase-readout" aria-live="polite">Slide 01 / 11 · Works 1–3 of 33</p>
+                <div class="showcase-dots" id="showcase-dots" role="tablist" aria-label="Select exhibition slide">
+                  <!-- Populated by app.js -->
+                </div>
+              </div>
+
+              <button
+                type="button"
+                class="showcase-nav-btn"
+                id="showcase-next-btn"
+                aria-label="Next exhibition slide">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <path d="M9 18l6-6-6-6"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gallery Wall Grid (Grid View) -->
+        <div class="gallery-grid" id="gallery-grid" aria-live="polite" hidden>
           <!-- Populated dynamically from window.GALLERY_DATA -->
         </div>
 
@@ -178,14 +283,14 @@
       </div>
     </section>
 
-    <!-- The Three Mediums Triptych Band -->
+    <!-- 4-Discipline Mediums Band -->
     <section class="mediums-section section-pad" id="mediums" aria-labelledby="mediums-heading">
       <div class="container">
-        <div class="section-header centered-header">
-          <p class="eyebrow">Materials &amp; Craft</p>
-          <h2 class="section-title" id="mediums-heading">The Three Mediums</h2>
+        <div class="section-header centered-header" data-reveal>
+          <p class="eyebrow">Four Disciplines</p>
+          <h2 class="section-title" id="mediums-heading">Mediums &amp; Craft</h2>
           <p class="section-lead">
-            Each surface offers its own quiet tempo—from the tactile warmth of layered pastel to fluid acrylic light and contemplative charcoal shadow.
+            Each surface offers its own quiet tempo—from layered oil pastel warmth to velvety charcoal shadow, luminous gold leaf, and bold acrylic colour.
           </p>
         </div>
 
@@ -199,7 +304,7 @@
     <section class="story-section section-pad" id="story" aria-labelledby="story-heading">
       <div class="container">
         <div class="story-spread">
-          <figure class="story-media-col">
+          <figure class="story-media-col" data-reveal>
             <div class="museum-mat story-mat">
               <div class="museum-bevel">
                 <div class="artwork-media-box story-media-box" id="story-media-box">
@@ -214,18 +319,35 @@
             </div>
             <figcaption class="story-caption">
               <span class="caption-cat">STUDIO NOTE</span>
-              <span>The quiet table — oil pastels, brushes, charcoal &amp; morning light.</span>
+              <span>The quiet table — oil pastels, charcoal, gold leaf, acrylic &amp; morning light.</span>
             </figcaption>
           </figure>
 
-          <div class="story-copy-col">
+          <div class="story-copy-col" data-reveal>
             <p class="eyebrow">Her Story</p>
             <h2 class="section-title" id="story-heading">A lifelong grace, returned to at 66</h2>
             <p class="story-lead" id="story-lead"></p>
 
-            <blockquote class="story-quote" id="story-quote"></blockquote>
+            <blockquote class="story-quote" id="story-quote" data-reveal></blockquote>
 
             <div class="story-paragraphs" id="story-paragraphs"></div>
+
+            <p class="story-instagram-wrap" id="story-instagram-wrap" hidden>
+              <a
+                class="story-instagram-link"
+                id="story-instagram-link"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="5" ry="5"></rect>
+                  <circle cx="12" cy="12" r="4"></circle>
+                  <circle cx="17.5" cy="6.5" r="0.9" fill="currentColor" stroke="none"></circle>
+                </svg>
+                <span id="story-instagram-text">Follow Suman's studio on Instagram</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </p>
           </div>
         </div>
 
@@ -242,7 +364,7 @@
     <!-- Inquire / Send a Note Section -->
     <section class="inquire-section section-pad" id="inquire" aria-labelledby="inquire-heading">
       <div class="container inquire-grid">
-        <div class="inquire-editorial">
+        <div class="inquire-editorial" data-reveal>
           <p class="eyebrow">Correspondence</p>
           <h2 class="section-title" id="inquire-heading">Inquire or Send a Note</h2>
           <p class="inquire-intro">
@@ -256,7 +378,7 @@
             </div>
             <div class="inquire-detail-item">
               <span class="detail-label">Works</span>
-              <span class="detail-value">Handmade Oil Pastel, Acrylic &amp; Charcoal</span>
+              <span class="detail-value">Handmade Oil Pastel, Charcoal, Gold Leaf &amp; Acrylic</span>
             </div>
             <div class="inquire-detail-item" id="inquire-email-wrap" hidden>
               <span class="detail-label">Email</span>
@@ -268,13 +390,25 @@
             </div>
           </div>
 
-          <p class="inquire-static-note">
-            Because this gallery is hosted as a calm, private archive without third-party trackers, preparing a note below lets you copy it in one click—or open it straight in your email app when a studio address is listed.
+          <p class="inquire-static-note" id="inquire-static-note">
+            Send your inquiry directly through this form—no trackers or accounts required. You can also copy your formatted note or reach Suman on Instagram <span id="inquire-static-handle">@kalabysuman</span>.
           </p>
         </div>
 
-        <div class="inquire-card">
-          <form id="inquiry-form" novalidate>
+        <div class="inquire-card" data-reveal style="--reveal-delay: 110ms">
+          <form
+            id="inquiry-form"
+            name="gallery-inquiry"
+            method="POST"
+            data-netlify="true"
+            netlify-honeypot="bot-field"
+            novalidate>
+            <input type="hidden" name="form-name" value="gallery-inquiry">
+            <input type="hidden" name="subject" value="New Gallery Inquiry — Suman Srivastava Art">
+            <p class="sr-only" aria-hidden="true">
+              <label>Leave this field empty: <input name="bot-field" tabindex="-1" autocomplete="off"></label>
+            </p>
+
             <div class="form-field">
               <label for="inquiry-artwork">Artwork of Interest</label>
               <select id="inquiry-artwork" name="artwork">
@@ -322,7 +456,7 @@
               <span class="field-error" id="error-message" role="alert"></span>
             </div>
 
-            <button type="submit" class="btn btn-primary btn-full">Prepare Note</button>
+            <button type="submit" class="btn btn-primary btn-full" id="inquiry-submit-btn">Send Inquiry</button>
           </form>
 
           <!-- Inline Confirmation Panel -->
@@ -330,8 +464,8 @@
             <div class="confirmation-head">
               <span class="confirmation-mark" aria-hidden="true">✓</span>
               <div>
-                <h3 class="confirmation-title">Your note is ready</h3>
-                <p class="confirmation-sub">Thank you for writing. Copy your formatted note below to share it directly.</p>
+                <h3 class="confirmation-title" id="confirmation-title">Inquiry Sent</h3>
+                <p class="confirmation-sub" id="confirmation-sub">Thank you for writing. Your message has been delivered to Suman Srivastava’s studio.</p>
               </div>
             </div>
 
@@ -339,6 +473,13 @@
 
             <div class="confirmation-actions">
               <button type="button" class="btn btn-primary" id="copy-note-btn">Copy Note</button>
+              <a
+                class="btn btn-outline"
+                id="instagram-note-btn"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                hidden>Message on Instagram</a>
               <a class="btn btn-outline" id="mailto-note-btn" href="#" hidden>Open in Email App</a>
               <button type="button" class="btn btn-quiet" id="new-note-btn">Write Another Note</button>
             </div>
@@ -362,10 +503,17 @@
         <a href="#mediums">Mediums</a>
         <a href="#story">Her Story</a>
         <a href="#inquire">Inquire</a>
+        <a
+          href="#"
+          class="footer-instagram-link"
+          id="footer-instagram-link"
+          target="_blank"
+          rel="noopener noreferrer"
+          hidden>Instagram</a>
       </nav>
 
       <p class="footer-colophon">
-        Archival exhibition catalogue for handmade oil pastel, acrylic &amp; charcoal works.
+        Archival exhibition catalogue for handmade oil pastel, charcoal, gold leaf &amp; acrylic works.
       </p>
     </div>
   </footer>
@@ -386,7 +534,7 @@
       <div class="lightbox-topbar">
         <div class="lightbox-position">
           <span class="lightbox-cat-badge" id="lightbox-cat-top">CAT. 01</span>
-          <span class="lightbox-counter" id="lightbox-counter">1 / 9</span>
+          <span class="lightbox-counter" id="lightbox-counter">1 / 33</span>
         </div>
 
         <div class="lightbox-toolbar">
@@ -469,7 +617,7 @@
             <span class="lb-catalog" id="lightbox-catalog">CAT. 01</span>
             <span class="lb-medium-pill" id="lightbox-medium-pill">
               <span class="lb-medium-dot" id="lightbox-medium-dot" aria-hidden="true"></span>
-              <span id="lightbox-medium-name">Oil Pastels</span>
+              <span id="lightbox-medium-name">Charcoal &amp; Gold Leaf</span>
             </span>
           </div>
 
