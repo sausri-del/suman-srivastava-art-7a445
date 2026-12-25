@@ -1,141 +1,202 @@
 /* ==========================================================================
-   Suman Srivastava — Handmade Art Gallery Application
-   Pure vanilla ES6+, zero external runtime dependencies.
-   Supports Netlify Forms + graceful static fallback (GitHub Pages / local).
+   SUMAN SRIVASTAVA — AVANT-GARDE EDITORIAL GALLERY
+   Interactive Showcase, Dynamic Spotlight, Lightbox & Netlify Inquiry
    ========================================================================== */
 
 (function () {
   'use strict';
 
-  const data = window.GALLERY_DATA;
-  if (!data || !data.artist || !Array.isArray(data.paintings) || !Array.isArray(data.mediums)) {
-    const grid = document.getElementById('gallery-grid');
-    if (grid) {
-      grid.hidden = false;
-      grid.textContent = 'Gallery catalogue data is currently unavailable. Please refresh the page.';
-    }
+  const DATA = window.GALLERY_DATA;
+  if (!DATA || !Array.isArray(DATA.paintings)) {
+    console.warn('GALLERY_DATA is missing or invalid. Load data/paintings.js before app.js.');
     return;
   }
 
-  const artist = data.artist;
-  const mediums = data.mediums;
-  const paintings = data.paintings;
-  const mediumMap = new Map(mediums.map((m) => [m.id, m]));
-  const prefersReducedMotion =
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ARTIST = DATA.artist || {};
+  const MEDIUMS = Array.isArray(DATA.mediums) ? DATA.mediums : [];
+  const PAINTINGS = DATA.paintings.slice();
 
-  function getItemsPerSlide() {
-    const w = window.innerWidth;
-    if (w >= 1024) return 3;
-    if (w >= 640) return 2;
-    return 1;
-  }
+  const MEDIUM_MAP = Object.create(null);
+  MEDIUMS.forEach((m) => {
+    MEDIUM_MAP[m.id] = m;
+  });
 
-  // Application State
+  const PAINTING_MAP = Object.create(null);
+  PAINTINGS.forEach((p) => {
+    PAINTING_MAP[p.id] = p;
+  });
+
+  /* Smart crop tuning for framed originals inside geometric masks */
+  const FRAME_TUNING = {
+    'yashoda-and-krishna': { scale: 1.95, pos: '50% 45%' },
+    'radiant-maa-durga': { scale: 1.88, pos: '50% 46%' },
+    'gilded-quietude': { scale: 1.92, pos: '46% 38%' },
+    'autumn-maple-glow': { scale: 1.95, pos: '50% 50%' },
+    'sacred-ganesha': { scale: 1.95, pos: '50% 44%' },
+    'kathakali-majesty': { scale: 1.85, pos: '50% 42%' },
+    'golden-aura-portrait': { scale: 1.9, pos: '52% 44%' },
+    'gilded-panther': { scale: 1.95, pos: '50% 45%' },
+    'prismatic-gaze': { scale: 1.82, pos: '50% 42%' },
+    'monarch-whisper': { scale: 1.92, pos: '50% 42%' },
+    'floating-cottage-island': { scale: 1.92, pos: '50% 44%' },
+    'golden-moon-botanical': { scale: 1.92, pos: '50% 46%' },
+    'rainy-day-umbrellas': { scale: 2.15, pos: '52% 44%' },
+    'flute-and-peacock-feather': { scale: 1.85, pos: '50% 50%' },
+    'sunbeams-over-the-falls': { scale: 1.85, pos: '50% 50%' },
+    'prismatic-winter-tree': { scale: 1.90, pos: '50% 48%' },
+    'countryside-homestead': { scale: 1.85, pos: '50% 50%' }
+  };
+
+  /* Curated spotlight pairings per medium filter */
+  const SPOTLIGHT_PAIRS = {
+    all: {
+      title: 'ALL WORKS',
+      description:
+        'Complete post-retirement archive uniting luminous gold leaf, meditative charcoal, vibrant oil pastel, and serene acrylic originals.',
+      lead: 'yashoda-and-krishna',
+      companion: 'golden-aura-portrait'
+    },
+    'oil-pastel': {
+      title: 'OIL PASTEL',
+      description:
+        'Rich, buttery pigment layered and blended by hand—bringing devotional radiance, vibrant portraiture, autumn light, and botanical studies to life.',
+      lead: 'radiant-maa-durga',
+      companion: 'kathakali-majesty'
+    },
+    charcoal: {
+      title: 'CHARCOAL',
+      description:
+        'Meditative monochrome studies drawn in willow and compressed charcoal—capturing expressive portraiture, wildlife, quiet stillness, and tonal depth.',
+      lead: 'sacred-ganesha',
+      companion: 'monarch-whisper'
+    },
+    'charcoal-gold': {
+      title: 'GOLD LEAF',
+      description:
+        'Velvety charcoal paired with hand-applied gold leaf—illuminating sacred devotion, kintsugi-inspired poise, and luminous metallic contrast.',
+      lead: 'yashoda-and-krishna',
+      companion: 'gilded-quietude'
+    },
+    acrylic: {
+      title: 'ACRYLIC',
+      description:
+        'Expressive painterly brushwork on paper—bringing luminous waterfalls, rainy umbrellas, serene lakes, devotional symbols, and sunlit landscapes to life.',
+      lead: 'rainy-day-umbrellas',
+      companion: 'flute-and-peacock-feather'
+    }
+  };
+
+  /* Highlights reel: exact 12 signature paintings spanning all 4 disciplines */
+  const HIGHLIGHT_IDS = [
+    'yashoda-and-krishna',
+    'radiant-maa-durga',
+    'gilded-quietude',
+    'kathakali-majesty',
+    'sacred-ganesha',
+    'autumn-maple-glow',
+    'golden-aura-portrait',
+    'gilded-panther',
+    'weathered-wisdom',
+    'floating-cottage-island',
+    'rainy-day-umbrellas',
+    'flute-and-peacock-feather'
+  ];
+
+  const SHOWREEL_INTRO_MS = 2600;
+  const SHOWREEL_SLIDE_MS = 5200;
+
+  /* State */
   const state = {
     activeFilter: 'all',
     viewMode: 'slide',
-    visiblePaintings: paintings.slice(),
-    perSlide: getItemsPerSlide(),
     currentSlide: 0,
-    totalSlides: 1,
-    filterSwitchTimer: null,
+    perSlide: getPerSlideCount(),
     lightboxOpen: false,
-    lightboxCloseTimer: null,
+    lightboxList: PAINTINGS.slice(),
     lightboxIndex: 0,
     zoomed: false,
-    lastFocusedElement: null,
-    isDragging: false,
-    dragStartX: 0,
-    dragStartY: 0,
-    scrollStartX: 0,
-    scrollStartY: 0,
-    toastTimer: null,
-    revealObserver: null
+    panX: 0,
+    panY: 0,
+    lastFocused: null,
+    showreelOpen: false,
+    showreelMode: 'highlights',
+    showreelSlides: [],
+    showreelIndex: 0,
+    showreelPlaying: false,
+    showreelElapsedMs: 0,
+    showreelLastTick: 0,
+    showreelRafId: null,
+    showreelActiveSlot: 'a',
+    showreelLastFocused: null
   };
 
-  // Cached DOM references
-  const els = {
-    header: document.getElementById('site-header'),
-    headerName: document.getElementById('header-artist-name'),
+  /* DOM References */
+  const dom = {
+    drawerToggle: document.getElementById('drawer-toggle'),
+    drawer: document.getElementById('editorial-drawer'),
     scrollProgress: document.getElementById('scroll-progress'),
-    navInstagramLink: document.getElementById('nav-instagram-link'),
-    mobileInstagramLink: document.getElementById('mobile-instagram-link'),
-    menuToggle: document.getElementById('menu-toggle'),
-    mobileNav: document.getElementById('mobile-nav'),
-
-    heroEyebrow: document.getElementById('hero-eyebrow'),
-    heroIntro: document.getElementById('hero-intro'),
-    factMediums: document.getElementById('fact-mediums'),
-    factAge: document.getElementById('fact-age'),
-    factWorks: document.getElementById('fact-works'),
-    heroFrameFigure: document.getElementById('hero-frame-figure'),
-    heroTrigger: document.getElementById('hero-artwork-trigger'),
-    heroMediaBox: document.getElementById('hero-media-box'),
-    heroImage: document.getElementById('hero-image'),
-    heroPlaqueCat: document.getElementById('hero-plaque-cat'),
-    heroPlaqueTitle: document.getElementById('hero-plaque-title'),
-    heroPlaqueMeta: document.getElementById('hero-plaque-meta'),
-
-    filterBar: document.getElementById('filter-bar'),
-    viewSlideBtn: document.getElementById('view-slide-btn'),
-    viewGridBtn: document.getElementById('view-grid-btn'),
-    filterStatus: document.getElementById('filter-status'),
-    sampleNotice: document.getElementById('sample-notice'),
-
-    showcaseShell: document.getElementById('showcase-shell'),
-    showcaseViewport: document.getElementById('showcase-viewport'),
-    showcaseTrack: document.getElementById('showcase-track'),
-    showcaseControls: document.getElementById('showcase-controls'),
-    showcaseProgressBar: document.getElementById('showcase-progress-bar'),
-    showcasePrevBtn: document.getElementById('showcase-prev-btn'),
-    showcaseNextBtn: document.getElementById('showcase-next-btn'),
-    showcaseReadout: document.getElementById('showcase-readout'),
-    showcaseDots: document.getElementById('showcase-dots'),
-
-    galleryGrid: document.getElementById('gallery-grid'),
-    galleryEmpty: document.getElementById('gallery-empty'),
-
-    mediumsGrid: document.getElementById('mediums-grid'),
-
-    storyMediaBox: document.getElementById('story-media-box'),
-    studioImage: document.getElementById('studio-image'),
-    storyLead: document.getElementById('story-lead'),
-    storyQuote: document.getElementById('story-quote'),
-    storyParagraphs: document.getElementById('story-paragraphs'),
-    storyInstagramWrap: document.getElementById('story-instagram-wrap'),
-    storyInstagramLink: document.getElementById('story-instagram-link'),
-    storyInstagramText: document.getElementById('story-instagram-text'),
-    chaptersGrid: document.getElementById('chapters-grid'),
-
+    topbarIgLink: document.getElementById('topbar-instagram-link'),
+    topbarIgHandle: document.getElementById('topbar-ig-handle'),
+    drawerIgLink: document.getElementById('drawer-instagram-link'),
+    storyIgLink: document.getElementById('story-instagram-link'),
+    inquireIgLink: document.getElementById('inquire-instagram-link'),
+    inquireHandleInline: document.getElementById('inquire-handle-inline'),
     inquireLocation: document.getElementById('inquire-location'),
     inquireEmailWrap: document.getElementById('inquire-email-wrap'),
     inquireEmailLink: document.getElementById('inquire-email-link'),
-    inquireInstagramWrap: document.getElementById('inquire-instagram-wrap'),
-    inquireInstagramLink: document.getElementById('inquire-instagram-link'),
-    inquireStaticNote: document.getElementById('inquire-static-note'),
-    inquireStaticHandle: document.getElementById('inquire-static-handle'),
+    footerIgLink: document.getElementById('footer-instagram-link'),
+    igNoteBtn: document.getElementById('instagram-note-btn'),
+
+    filterBar: document.getElementById('filter-bar'),
+    filterSummary: document.getElementById('filter-summary'),
+    viewSlideBtn: document.getElementById('view-slide-btn'),
+    viewGridBtn: document.getElementById('view-grid-btn'),
+
+    spotlightArchBtn: document.getElementById('spotlight-arch-btn'),
+    spotlightArchImg: document.getElementById('spotlight-arch-img'),
+    spotlightArchCaption: document.getElementById('spotlight-arch-caption'),
+    spotlightLeadKicker: document.getElementById('spotlight-lead-kicker'),
+    spotlightLeadTitle: document.getElementById('spotlight-lead-title'),
+    spotlightCircleBtn: document.getElementById('spotlight-circle-btn'),
+    spotlightCircleImg: document.getElementById('spotlight-circle-img'),
+    spotlightCircleCaption: document.getElementById('spotlight-circle-caption'),
+    spotlightCompKicker: document.getElementById('spotlight-comp-kicker'),
+    spotlightCompTitle: document.getElementById('spotlight-comp-title'),
+
+    carouselCategoryTitle: document.getElementById('carousel-category-title'),
+    carouselCategoryDesc: document.getElementById('carousel-category-desc'),
+    carouselControlsRow: document.getElementById('carousel-controls-row'),
+    carouselDots: document.getElementById('carousel-dots'),
+    carouselReadout: document.getElementById('carousel-readout'),
+    slidePrevBtn: document.getElementById('slide-prev-btn'),
+    slideNextBtn: document.getElementById('slide-next-btn'),
+    slideShowcase: document.getElementById('slide-showcase'),
+    showcaseTrack: document.getElementById('showcase-track'),
+    gridShowcase: document.getElementById('grid-showcase'),
+    galleryGrid: document.getElementById('gallery-grid'),
+
+    storyLead: document.getElementById('story-lead'),
+    storyParagraphs: document.getElementById('story-paragraphs'),
+    storyChapters: document.getElementById('story-chapters'),
+
+    filterGoldBtn: document.getElementById('filter-gold-btn'),
 
     inquiryForm: document.getElementById('inquiry-form'),
     inquiryArtwork: document.getElementById('inquiry-artwork'),
     inquiryName: document.getElementById('inquiry-name'),
     inquiryEmail: document.getElementById('inquiry-email'),
     inquiryMessage: document.getElementById('inquiry-message'),
-    inquirySubmitBtn: document.getElementById('inquiry-submit-btn'),
     errorName: document.getElementById('error-name'),
     errorEmail: document.getElementById('error-email'),
     errorMessage: document.getElementById('error-message'),
+    inquirySubmitBtn: document.getElementById('inquiry-submit-btn'),
     inquiryConfirmation: document.getElementById('inquiry-confirmation'),
     confirmationTitle: document.getElementById('confirmation-title'),
     confirmationSub: document.getElementById('confirmation-sub'),
     notePreview: document.getElementById('note-preview'),
     copyNoteBtn: document.getElementById('copy-note-btn'),
-    instagramNoteBtn: document.getElementById('instagram-note-btn'),
     mailtoNoteBtn: document.getElementById('mailto-note-btn'),
     newNoteBtn: document.getElementById('new-note-btn'),
-
-    footerInstagramLink: document.getElementById('footer-instagram-link'),
 
     lightbox: document.getElementById('lightbox'),
     lightboxBackdrop: document.getElementById('lightbox-backdrop'),
@@ -161,1519 +222,1437 @@
     lightboxDimensions: document.getElementById('lightbox-dimensions'),
     lightboxStatus: document.getElementById('lightbox-status'),
     lightboxStory: document.getElementById('lightbox-story'),
-    lightboxPlaceholderNote: document.getElementById('lightbox-placeholder-note'),
     lightboxInquireBtn: document.getElementById('lightbox-inquire-btn'),
+
+    heroTourTrigger: document.getElementById('hero-tour-trigger'),
+    studioTourTrigger: document.getElementById('studio-tour-trigger'),
+    drawerTourTrigger: document.getElementById('drawer-tour-trigger'),
+
+    showreelModal: document.getElementById('showreel-modal'),
+    showreelBackdrop: document.getElementById('showreel-backdrop'),
+    showreelProgressBar: document.getElementById('showreel-progress-bar'),
+    showreelCounter: document.getElementById('showreel-counter'),
+    showreelCloseBtn: document.getElementById('showreel-close-btn'),
+    showreelStage: document.getElementById('showreel-stage'),
+    showreelTitleCard: document.getElementById('showreel-title-card'),
+    showreelArtStage: document.getElementById('showreel-art-stage'),
+    showreelFrameA: document.getElementById('showreel-frame-a'),
+    showreelImgA: document.getElementById('showreel-img-a'),
+    showreelFrameB: document.getElementById('showreel-frame-b'),
+    showreelImgB: document.getElementById('showreel-img-b'),
+    showreelCaption: document.getElementById('showreel-caption'),
+    showreelCat: document.getElementById('showreel-cat'),
+    showreelMediumDot: document.getElementById('showreel-medium-dot'),
+    showreelMediumName: document.getElementById('showreel-medium-name'),
+    showreelYear: document.getElementById('showreel-year'),
+    showreelTitle: document.getElementById('showreel-title'),
+    showreelStory: document.getElementById('showreel-story'),
+    showreelPrevBtn: document.getElementById('showreel-prev-btn'),
+    showreelPlayBtn: document.getElementById('showreel-play-btn'),
+    showreelPlayIcon: document.getElementById('showreel-play-icon'),
+    showreelPlayLabel: document.getElementById('showreel-play-label'),
+    showreelNextBtn: document.getElementById('showreel-next-btn'),
+    showreelInspectBtn: document.getElementById('showreel-inspect-btn'),
 
     toast: document.getElementById('toast')
   };
 
-  /* --------------------------------------------------------------------------
-     Utilities
-     -------------------------------------------------------------------------- */
-  function createEl(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (typeof text === 'string') node.textContent = text;
-    return node;
+  /* ------------------------------------------------------------------------
+     Helpers
+     ------------------------------------------------------------------------ */
+  function getPerSlideCount() {
+    const w = window.innerWidth;
+    if (w >= 1024) return 3;
+    if (w >= 640) return 2;
+    return 1;
   }
 
-  function pad2(num) {
-    return String(num).padStart(2, '0');
+  function pad2(n) {
+    return String(n).padStart(2, '0');
   }
 
-  function showToast(message) {
-    if (!els.toast) return;
-    els.toast.textContent = message;
-    els.toast.hidden = false;
-    window.clearTimeout(state.toastTimer);
-    state.toastTimer = window.setTimeout(() => {
-      els.toast.hidden = true;
-    }, 2600);
+  function getFilteredPaintings() {
+    if (state.activeFilter === 'all') return PAINTINGS;
+    return PAINTINGS.filter((p) => p.medium === state.activeFilter);
   }
 
-  async function copyText(text) {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      try {
-        await navigator.clipboard.writeText(text);
-        return true;
-      } catch (err) {
-        // Fallback below for restricted or file:// contexts
-      }
+  function getMediumName(id) {
+    return (MEDIUM_MAP[id] && MEDIUM_MAP[id].name) || id;
+  }
+
+  function getMediumAccent(id) {
+    return (MEDIUM_MAP[id] && MEDIUM_MAP[id].accent) || '#EB6A38';
+  }
+
+  function showToast(msg) {
+    if (!dom.toast) return;
+    dom.toast.textContent = msg;
+    dom.toast.hidden = false;
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => {
+      dom.toast.hidden = true;
+    }, 2400);
+  }
+
+  /* ------------------------------------------------------------------------
+     Hydrate Artist Info & Story Band
+     ------------------------------------------------------------------------ */
+  function hydrateArtistMeta() {
+    const handle = (ARTIST.instagramHandle || 'kalabysuman').replace(/^@/, '');
+    const igUrl = 'https://www.instagram.com/' + encodeURIComponent(handle) + '/';
+    const atHandle = '@' + handle;
+
+    if (dom.topbarIgLink) dom.topbarIgLink.href = igUrl;
+    if (dom.topbarIgHandle) dom.topbarIgHandle.textContent = atHandle;
+    if (dom.drawerIgLink) {
+      dom.drawerIgLink.href = igUrl;
+      dom.drawerIgLink.textContent = 'Instagram ' + atHandle + ' ↗';
+    }
+    if (dom.storyIgLink) {
+      dom.storyIgLink.href = igUrl;
+      dom.storyIgLink.textContent = 'Follow the daily practice on Instagram ' + atHandle + ' ↗';
+    }
+    if (dom.inquireIgLink) {
+      dom.inquireIgLink.href = igUrl;
+      dom.inquireIgLink.textContent = atHandle + ' ↗';
+    }
+    if (dom.inquireHandleInline) dom.inquireHandleInline.textContent = atHandle;
+    if (dom.inquireLocation && ARTIST.location) dom.inquireLocation.textContent = ARTIST.location;
+    if (dom.footerIgLink) {
+      dom.footerIgLink.href = igUrl;
+      dom.footerIgLink.textContent = atHandle.toUpperCase() + ' ↗';
+    }
+    if (dom.igNoteBtn) {
+      dom.igNoteBtn.href = igUrl;
+      dom.igNoteBtn.textContent = 'Message ' + atHandle;
     }
 
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      ta.style.pointerEvents = 'none';
-      document.body.appendChild(ta);
-      ta.select();
-      const ok = document.execCommand('copy');
-      document.body.removeChild(ta);
-      return ok;
-    } catch (err) {
-      return false;
-    }
-  }
-
-  function bindImageFallback(img, box) {
-    if (!img || !box) return;
-    img.addEventListener('error', () => {
-      box.classList.add('is-error');
-    });
-    img.addEventListener('load', () => {
-      box.classList.remove('is-error');
-    });
-  }
-
-  function getMediumName(mediumId) {
-    const m = mediumMap.get(mediumId);
-    return m ? m.shortName || m.name : mediumId;
-  }
-
-  function getMediumAccent(mediumId) {
-    const m = mediumMap.get(mediumId);
-    return m && m.accent ? m.accent : '#A45334';
-  }
-
-  function countByMedium(mediumId) {
-    if (mediumId === 'all') return paintings.length;
-    return paintings.filter((p) => p.medium === mediumId).length;
-  }
-
-  function findPaintingById(id) {
-    return paintings.find((p) => p.id === id) || null;
-  }
-
-  function isValidEmail(email) {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-  }
-
-  function getCleanInstagramHandle() {
-    const raw = typeof artist.instagramHandle === 'string' ? artist.instagramHandle.trim() : '';
-    if (!raw) return '';
-    return raw
-      .replace(/^https?:\/\/(www\.)?instagram\.com\//i, '')
-      .split(/[?#]/)[0]
-      .replace(/\/+$/g, '')
-      .replace(/^@+/, '')
-      .trim();
-  }
-
-  function normalizeInstagramUrl(handle) {
-    if (!handle) return '';
-    const cleaned = String(handle)
-      .trim()
-      .replace(/^https?:\/\/(www\.)?instagram\.com\//i, '')
-      .split(/[?#]/)[0]
-      .replace(/\/+$/g, '')
-      .replace(/^@+/, '')
-      .trim();
-    if (!cleaned) return '';
-    return 'https://www.instagram.com/' + encodeURIComponent(cleaned) + '/';
-  }
-
-  /* --------------------------------------------------------------------------
-     Instagram Integration Everywhere (Header, Mobile, Story, Inquire, Footer)
-     -------------------------------------------------------------------------- */
-  function hydrateInstagramLinks() {
-    const cleaned = getCleanInstagramHandle();
-    const url = normalizeInstagramUrl(cleaned);
-    const displayHandle = cleaned ? '@' + cleaned : '';
-
-    // 1. Desktop header icon
-    if (els.navInstagramLink) {
-      if (url) {
-        els.navInstagramLink.href = url;
-        els.navInstagramLink.setAttribute('aria-label', 'Instagram ' + displayHandle);
-        els.navInstagramLink.title = 'Instagram ' + displayHandle;
-        els.navInstagramLink.hidden = false;
-      } else {
-        els.navInstagramLink.hidden = true;
-      }
+    if (ARTIST.contactEmail && dom.inquireEmailWrap && dom.inquireEmailLink) {
+      dom.inquireEmailLink.href = 'mailto:' + ARTIST.contactEmail;
+      dom.inquireEmailLink.textContent = ARTIST.contactEmail;
+      dom.inquireEmailWrap.hidden = false;
     }
 
-    // 2. Mobile drawer link
-    if (els.mobileInstagramLink) {
-      if (url) {
-        els.mobileInstagramLink.href = url;
-        els.mobileInstagramLink.textContent = 'Instagram · ' + displayHandle;
-        els.mobileInstagramLink.hidden = false;
-      } else {
-        els.mobileInstagramLink.hidden = true;
-      }
+    if (dom.storyLead && ARTIST.bioLead) {
+      dom.storyLead.textContent = ARTIST.bioLead;
     }
 
-    // 3. Her Story link
-    if (els.storyInstagramWrap && els.storyInstagramLink && els.storyInstagramText) {
-      if (url) {
-        els.storyInstagramLink.href = url;
-        els.storyInstagramText.textContent = "Follow Suman's studio on Instagram " + displayHandle;
-        els.storyInstagramWrap.hidden = false;
-      } else {
-        els.storyInstagramWrap.hidden = true;
-      }
+    if (dom.storyParagraphs && Array.isArray(ARTIST.bioParagraphs)) {
+      dom.storyParagraphs.innerHTML = '';
+      ARTIST.bioParagraphs.forEach((para) => {
+        const p = document.createElement('p');
+        p.textContent = para;
+        dom.storyParagraphs.appendChild(p);
+      });
     }
 
-    // 4. Inquire aside row
-    if (els.inquireInstagramWrap && els.inquireInstagramLink) {
-      if (url) {
-        els.inquireInstagramLink.href = url;
-        els.inquireInstagramLink.textContent = displayHandle;
-        els.inquireInstagramWrap.hidden = false;
-      } else {
-        els.inquireInstagramWrap.hidden = true;
-      }
+    if (dom.storyChapters && Array.isArray(ARTIST.chapters)) {
+      dom.storyChapters.innerHTML = '';
+      ARTIST.chapters.forEach((ch) => {
+        const li = document.createElement('li');
+        li.className = 'story-chapter-item';
+
+        const label = document.createElement('span');
+        label.className = 'story-chapter-label';
+        label.textContent = ch.label;
+
+        const title = document.createElement('h3');
+        title.className = 'story-chapter-title';
+        title.textContent = ch.title;
+
+        const text = document.createElement('p');
+        text.className = 'story-chapter-text';
+        text.textContent = ch.text;
+
+        li.append(label, title, text);
+        dom.storyChapters.appendChild(li);
+      });
     }
 
-    if (els.inquireStaticHandle) {
-      if (displayHandle) {
-        els.inquireStaticHandle.textContent = displayHandle;
-      } else if (els.inquireStaticNote) {
-        els.inquireStaticNote.textContent =
-          'Send your inquiry directly through this form—no trackers or accounts required. You can also copy your formatted note after submitting.';
-      }
-    }
-
-    // 5. Confirmation button
-    if (els.instagramNoteBtn) {
-      if (url) {
-        els.instagramNoteBtn.href = url;
-        els.instagramNoteBtn.textContent = 'Message ' + displayHandle;
-        els.instagramNoteBtn.hidden = false;
-      } else {
-        els.instagramNoteBtn.hidden = true;
-      }
-    }
-
-    // 6. Footer link
-    if (els.footerInstagramLink) {
-      if (url) {
-        els.footerInstagramLink.href = url;
-        els.footerInstagramLink.textContent = 'Instagram ' + displayHandle;
-        els.footerInstagramLink.hidden = false;
-      } else {
-        els.footerInstagramLink.hidden = true;
-      }
+    if (dom.inquiryArtwork) {
+      PAINTINGS.forEach((p) => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = 'Cat. ' + p.catalogNumber + ' — ' + p.title + ' (' + getMediumName(p.medium) + ')';
+        dom.inquiryArtwork.appendChild(opt);
+      });
     }
   }
 
-  /* --------------------------------------------------------------------------
-     Scroll Progress Hairline & Scroll-Triggered Reveals
-     -------------------------------------------------------------------------- */
-  function initScrollProgress() {
-    if (!els.scrollProgress || prefersReducedMotion) return;
-    let ticking = false;
+  /* ------------------------------------------------------------------------
+     Band 0: Drawer Toggle & Scroll Progress Hairline
+     ------------------------------------------------------------------------ */
+  function initTopbar() {
+    if (dom.drawerToggle && dom.drawer) {
+      dom.drawerToggle.addEventListener('click', () => {
+        const expanded = dom.drawerToggle.getAttribute('aria-expanded') === 'true';
+        dom.drawerToggle.setAttribute('aria-expanded', String(!expanded));
+        dom.drawer.hidden = expanded;
+      });
 
-    const update = () => {
-      ticking = false;
-      const doc = document.documentElement;
-      const maxScroll = Math.max(0, doc.scrollHeight - window.innerHeight);
-      const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
-      els.scrollProgress.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
-    };
-
-    const onScrollOrResize = () => {
-      if (!ticking) {
-        ticking = true;
-        window.requestAnimationFrame(update);
-      }
-    };
-
-    window.addEventListener('scroll', onScrollOrResize, { passive: true });
-    window.addEventListener('resize', onScrollOrResize, { passive: true });
-    update();
-  }
-
-  function revealElement(el) {
-    if (!el) return;
-    el.classList.add('is-revealed');
-    if (state.revealObserver) {
-      state.revealObserver.unobserve(el);
-    }
-  }
-
-  function registerRevealTargets(root) {
-    const scope = root || document;
-    const targets = scope.querySelectorAll('[data-reveal]:not(.is-revealed)');
-    if (targets.length === 0) return;
-
-    if (!document.documentElement.classList.contains('reveal-ready')) {
-      targets.forEach((el) => el.classList.add('is-revealed'));
-      return;
-    }
-
-    const vh = window.innerHeight || 800;
-    targets.forEach((el) => {
-      const rect = el.getBoundingClientRect();
-      if (rect.top < vh * 0.96) {
-        revealElement(el);
-      } else if (state.revealObserver) {
-        state.revealObserver.observe(el);
-      } else {
-        revealElement(el);
-      }
-    });
-  }
-
-  function initScrollReveals() {
-    const canObserve = 'IntersectionObserver' in window && !prefersReducedMotion;
-    if (!canObserve) return;
-
-    document.documentElement.classList.add('reveal-ready');
-
-    state.revealObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            revealElement(entry.target);
-          }
+      dom.drawer.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => {
+          dom.drawerToggle.setAttribute('aria-expanded', 'false');
+          dom.drawer.hidden = true;
         });
-      },
-      {
-        threshold: 0.08,
-        rootMargin: '0px 0px -36px 0px'
-      }
-    );
-
-    registerRevealTargets(document);
-
-    // 1600ms safety fallback so nothing can ever stay hidden at opacity: 0
-    window.setTimeout(() => {
-      document.querySelectorAll('[data-reveal]:not(.is-revealed)').forEach((el) => {
-        revealElement(el);
       });
-    }, 1600);
+    }
+
+    function updateProgress() {
+      if (!dom.scrollProgress) return;
+      const doc = document.documentElement;
+      const maxScroll = doc.scrollHeight - window.innerHeight;
+      const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (window.scrollY / maxScroll) * 100)) : 0;
+      dom.scrollProgress.style.width = pct.toFixed(2) + '%';
+    }
+
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    window.addEventListener('resize', updateProgress, { passive: true });
+    updateProgress();
   }
 
-  /* --------------------------------------------------------------------------
-     Subtle Desktop Hero Tilt / Parallax (Fine Pointer Only)
-     -------------------------------------------------------------------------- */
-  function initHeroTilt() {
-    if (!els.heroFrameFigure || prefersReducedMotion) return;
-    if (typeof window.matchMedia !== 'function') return;
-    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    if (!finePointer) return;
+  /* ------------------------------------------------------------------------
+     Band 3: Filters, Dynamic Spotlight, Carousel & Grid View
+     ------------------------------------------------------------------------ */
+  function renderFilters() {
+    if (!dom.filterBar) return;
+    dom.filterBar.innerHTML = '';
 
-    let rafId = null;
-    let targetX = 0;
-    let targetY = 0;
-
-    const apply = () => {
-      rafId = null;
-      els.heroFrameFigure.style.transform =
-        'perspective(1200px) rotateX(' + targetX.toFixed(2) + 'deg) rotateY(' + targetY.toFixed(2) + 'deg)';
-    };
-
-    els.heroFrameFigure.addEventListener('pointermove', (e) => {
-      const rect = els.heroFrameFigure.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const nx = (e.clientX - rect.left) / rect.width - 0.5;
-      const ny = (e.clientY - rect.top) / rect.height - 0.5;
-      const maxDeg = 2.5;
-      targetY = nx * maxDeg * 2;
-      targetX = -ny * maxDeg * 2;
-      els.heroFrameFigure.classList.add('is-tilting');
-      if (!rafId) rafId = window.requestAnimationFrame(apply);
+    const items = [{ id: 'all', name: 'All Works' }];
+    MEDIUMS.forEach((m) => {
+      items.push({ id: m.id, name: m.name });
     });
 
-    els.heroFrameFigure.addEventListener('pointerleave', () => {
-      if (rafId) {
-        window.cancelAnimationFrame(rafId);
-        rafId = null;
-      }
-      els.heroFrameFigure.classList.remove('is-tilting');
-      els.heroFrameFigure.style.transform = '';
+    items.forEach((item) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'filter-pill' + (state.activeFilter === item.id ? ' is-active' : '');
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', String(state.activeFilter === item.id));
+      btn.dataset.filter = item.id;
+
+      const nameSpan = document.createElement('span');
+      nameSpan.textContent = item.name;
+
+      btn.append(nameSpan);
+      btn.addEventListener('click', () => setFilter(item.id));
+      dom.filterBar.appendChild(btn);
     });
   }
 
-  /* --------------------------------------------------------------------------
-     Header & Mobile Menu
-     -------------------------------------------------------------------------- */
-  function initHeader() {
-    if (els.headerName && artist.name) {
-      els.headerName.textContent = artist.name;
-    }
+  function setFilter(filterId) {
+    if (state.activeFilter === filterId) return;
+    state.activeFilter = filterId;
+    state.currentSlide = 0;
 
-    const onScroll = () => {
-      if (!els.header) return;
-      els.header.classList.toggle('is-scrolled', window.scrollY > 18);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-
-    if (els.menuToggle && els.mobileNav) {
-      const setOpen = (open) => {
-        els.menuToggle.setAttribute('aria-expanded', String(open));
-        els.menuToggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
-        els.mobileNav.hidden = !open;
-      };
-
-      els.menuToggle.addEventListener('click', () => {
-        const isOpen = els.menuToggle.getAttribute('aria-expanded') === 'true';
-        setOpen(!isOpen);
-      });
-
-      els.mobileNav.querySelectorAll('a').forEach((link) => {
-        link.addEventListener('click', () => setOpen(false));
-      });
-
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && els.menuToggle.getAttribute('aria-expanded') === 'true') {
-          setOpen(false);
-          els.menuToggle.focus();
-        }
-      });
-
-      window.addEventListener('resize', () => {
-        if (window.innerWidth > 768 && els.menuToggle.getAttribute('aria-expanded') === 'true') {
-          setOpen(false);
-        }
+    if (dom.filterBar) {
+      dom.filterBar.querySelectorAll('.filter-pill').forEach((pill) => {
+        const active = pill.dataset.filter === filterId;
+        pill.classList.toggle('is-active', active);
+        pill.setAttribute('aria-selected', String(active));
       });
     }
+
+    updateSpotlight();
+    renderCollection();
   }
 
-  /* --------------------------------------------------------------------------
-     Hero Hydration
-     -------------------------------------------------------------------------- */
-  function renderHero() {
-    const heroArtwork = findPaintingById(artist.heroArtworkId) || paintings[0];
-
-    if (els.heroEyebrow) {
-      const agePart = artist.age ? 'Age ' + artist.age : '';
-      const tagline = artist.tagline || 'Returning to the canvas after retirement';
-      els.heroEyebrow.textContent = agePart ? tagline + ' · ' + agePart : tagline;
-    }
-
-    if (els.heroIntro && artist.subtitle) {
-      els.heroIntro.textContent =
-        artist.subtitle + ' by ' + artist.name + '—returning to a lifelong love of drawing and painting in the unhurried light of retirement.';
-    }
-
-    if (els.factMediums) {
-      els.factMediums.textContent = mediums.length + (mediums.length === 1 ? ' Discipline' : ' Disciplines');
-    }
-    if (els.factAge && artist.age) {
-      els.factAge.textContent = 'Age ' + artist.age;
-    }
-    if (els.factWorks) {
-      els.factWorks.textContent = paintings.length + (paintings.length === 1 ? ' Original' : ' Originals');
-    }
-
-    if (heroArtwork && els.heroImage) {
-      bindImageFallback(els.heroImage, els.heroMediaBox);
-      els.heroImage.src = heroArtwork.image;
-      els.heroImage.alt = heroArtwork.title + ' — ' + heroArtwork.mediumLabel + ' by ' + artist.name;
-      els.heroPlaqueCat.textContent = 'CAT. ' + heroArtwork.catalogNumber;
-      els.heroPlaqueTitle.textContent = heroArtwork.title;
-      els.heroPlaqueMeta.textContent = heroArtwork.mediumLabel;
-
-      els.heroTrigger.setAttribute('aria-label', 'Inspect ' + heroArtwork.title + ' in exhibition viewer');
-      els.heroTrigger.addEventListener('click', () => {
-        openLightboxById(heroArtwork.id, els.heroTrigger);
-      });
-    }
+  function applyCutoutImage(imgEl, painting) {
+    if (!imgEl || !painting) return;
+    const tune = FRAME_TUNING[painting.id] || { scale: 1.48, pos: '50% 44%' };
+    imgEl.src = painting.image;
+    imgEl.alt = painting.title + ', ' + painting.mediumLabel + ' by Suman Srivastava';
+    imgEl.style.setProperty('--art-scale', String(tune.scale));
+    imgEl.style.setProperty('--art-pos', tune.pos);
   }
 
-  /* --------------------------------------------------------------------------
-     Shared Artwork Card Builder
-     -------------------------------------------------------------------------- */
-  function buildArtworkCard(painting, eager) {
-    const orientationClass =
-      painting.orientation === 'landscape'
-        ? 'is-landscape'
-        : painting.orientation === 'square'
-        ? 'is-square'
-        : 'is-portrait';
+  function updateSpotlight() {
+    const filtered = getFilteredPaintings();
+    const cfg = SPOTLIGHT_PAIRS[state.activeFilter] || SPOTLIGHT_PAIRS.all;
 
-    const card = createEl('article', 'art-card ' + orientationClass);
-    card.dataset.id = painting.id;
-    card.dataset.medium = painting.medium;
+    const lead = PAINTING_MAP[cfg.lead] || filtered[0] || PAINTINGS[0];
+    const comp = PAINTING_MAP[cfg.companion] || filtered[1] || lead;
 
-    const trigger = createEl('button', 'art-card-trigger');
-    trigger.type = 'button';
-    trigger.setAttribute(
-      'aria-label',
-      'View ' + painting.title + ', ' + painting.mediumLabel + (painting.dimensions ? ', ' + painting.dimensions : '')
-    );
+    if (dom.spotlightArchBtn && lead) {
+      dom.spotlightArchBtn.dataset.openArtwork = lead.id;
+      dom.spotlightArchBtn.setAttribute('aria-label', 'Inspect ' + lead.title + ' in full-screen exhibition viewer');
+      applyCutoutImage(dom.spotlightArchImg, lead);
+      if (dom.spotlightArchCaption) dom.spotlightArchCaption.textContent = lead.title + ' · ' + lead.catalogNumber;
+      if (dom.spotlightLeadKicker) dom.spotlightLeadKicker.textContent = 'Featured Lead · Cat. ' + lead.catalogNumber;
+      if (dom.spotlightLeadTitle) dom.spotlightLeadTitle.textContent = lead.title;
+    }
 
-    const mat = createEl('div', 'museum-mat art-card-mat');
-    const bevel = createEl('div', 'museum-bevel');
-    const mediaBox = createEl('div', 'artwork-media-box art-card-media');
+    if (dom.spotlightCircleBtn && comp) {
+      dom.spotlightCircleBtn.dataset.openArtwork = comp.id;
+      dom.spotlightCircleBtn.setAttribute('aria-label', 'Inspect ' + comp.title + ' in full-screen exhibition viewer');
+      applyCutoutImage(dom.spotlightCircleImg, comp);
+      if (dom.spotlightCircleCaption) dom.spotlightCircleCaption.textContent = comp.title + ' · ' + comp.catalogNumber;
+      if (dom.spotlightCompKicker) {
+        dom.spotlightCompKicker.textContent =
+          comp.id === lead.id
+            ? 'Sole Study · Cat. ' + comp.catalogNumber
+            : 'Companion Work · Cat. ' + comp.catalogNumber;
+      }
+      if (dom.spotlightCompTitle) dom.spotlightCompTitle.textContent = comp.title;
+    }
+
+    if (dom.carouselCategoryTitle) dom.carouselCategoryTitle.textContent = cfg.title;
+    if (dom.carouselCategoryDesc) dom.carouselCategoryDesc.textContent = cfg.description;
+  }
+
+  function buildArtCard(painting, listForLightbox, indexInList) {
+    const article = document.createElement('article');
+    article.className = 'art-card';
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'art-card-trigger';
+    btn.setAttribute('aria-label', 'Open ' + painting.title + ' (Cat. ' + painting.catalogNumber + ') in viewer');
+
+    const frame = document.createElement('div');
+    frame.className = 'art-card-frame';
 
     const img = document.createElement('img');
     img.src = painting.image;
-    img.alt = painting.title + ' — ' + painting.mediumLabel + ' by ' + artist.name;
-    img.loading = eager ? 'eager' : 'lazy';
+    img.alt = painting.title + ', ' + painting.mediumLabel + ' by Suman Srivastava';
+    img.loading = 'lazy';
     img.decoding = 'async';
-    bindImageFallback(img, mediaBox);
 
-    mediaBox.appendChild(img);
-    bevel.appendChild(mediaBox);
-    mat.appendChild(bevel);
-    trigger.appendChild(mat);
+    const cat = document.createElement('span');
+    cat.className = 'art-card-cat';
+    cat.textContent = 'CAT. ' + painting.catalogNumber;
 
-    const label = createEl('div', 'wall-label');
-    const labelTop = createEl('div', 'wall-label-top');
-    labelTop.appendChild(createEl('span', 'art-cat', 'CAT. ' + painting.catalogNumber));
-    if (painting.status) {
-      labelTop.appendChild(createEl('span', 'art-status', painting.status));
-    }
+    frame.append(img, cat);
 
-    const title = createEl('h3', 'art-title', painting.title);
+    const body = document.createElement('div');
+    body.className = 'art-card-body';
 
-    const metaRow = createEl('div', 'art-meta-row');
-    metaRow.appendChild(createEl('span', null, painting.mediumLabel));
-    if (painting.dimensions) {
-      metaRow.appendChild(createEl('span', 'art-meta-sep', '·'));
-      metaRow.appendChild(createEl('span', null, painting.dimensions));
-    }
+    const meta = document.createElement('div');
+    meta.className = 'art-card-meta';
 
-    label.appendChild(labelTop);
-    label.appendChild(title);
-    label.appendChild(metaRow);
-    trigger.appendChild(label);
+    const med = document.createElement('span');
+    med.textContent = getMediumName(painting.medium);
 
-    trigger.addEventListener('click', () => {
-      openLightboxById(painting.id, trigger);
-    });
+    const yr = document.createElement('span');
+    yr.className = 'art-card-year';
+    yr.textContent = painting.year;
 
-    card.appendChild(trigger);
-    return card;
+    meta.append(med, yr);
+
+    const title = document.createElement('h4');
+    title.className = 'art-card-title';
+    title.textContent = painting.title;
+
+    const sub = document.createElement('p');
+    sub.className = 'art-card-sub';
+    sub.textContent = painting.mediumLabel;
+
+    const foot = document.createElement('div');
+    foot.className = 'art-card-foot';
+    foot.innerHTML = '<span>' + painting.dimensions + '</span><span>Inspect →</span>';
+
+    body.append(meta, title, sub, foot);
+    btn.append(frame, body);
+    btn.addEventListener('click', () => openLightbox(listForLightbox, indexInList));
+
+    article.appendChild(btn);
+    return article;
   }
 
-  /* --------------------------------------------------------------------------
-     Filter Bar, View Toggle, Slide Showcase & Grid Wall
-     -------------------------------------------------------------------------- */
-  function renderFilters() {
-    if (!els.filterBar) return;
-    els.filterBar.textContent = '';
+  function renderDots(totalSlides) {
+    if (!dom.carouselDots) return;
+    dom.carouselDots.innerHTML = '';
 
-    const options = [{ id: 'all', label: 'All Works', accent: null }].concat(
-      mediums.map((m) => ({
-        id: m.id,
-        label: m.name,
-        accent: m.accent
-      }))
-    );
+    let start = 0;
+    let end = totalSlides - 1;
+    const maxVisible = 11;
 
-    options.forEach((opt) => {
-      const btn = createEl('button', 'filter-btn');
-      btn.type = 'button';
-      btn.dataset.filter = opt.id;
-      const isActive = state.activeFilter === opt.id;
-      btn.classList.toggle('is-active', isActive);
-      btn.setAttribute('aria-pressed', String(isActive));
-
-      if (opt.accent) {
-        const dot = createEl('span', 'filter-dot');
-        dot.style.backgroundColor = opt.accent;
-        dot.setAttribute('aria-hidden', 'true');
-        btn.appendChild(dot);
-      }
-
-      btn.appendChild(createEl('span', null, opt.label));
-      btn.appendChild(createEl('span', 'filter-count', '(' + countByMedium(opt.id) + ')'));
-
-      btn.addEventListener('click', () => applyFilter(opt.id));
-      els.filterBar.appendChild(btn);
-    });
-  }
-
-  function renderSampleNotice() {
-    if (!els.sampleNotice) return;
-    els.sampleNotice.hidden = artist.isPlaceholderCollection !== true;
-  }
-
-  function prefetchNearbySlides(slideIdx) {
-    if (!els.showcaseTrack) return;
-    const slides = els.showcaseTrack.children;
-    for (let i = Math.max(0, slideIdx - 1); i <= Math.min(slides.length - 1, slideIdx + 1); i++) {
-      slides[i].querySelectorAll('img').forEach((img) => {
-        if (img.loading === 'lazy') {
-          img.loading = 'eager';
-        }
-      });
-    }
-  }
-
-  function updateShowcaseUI(instant) {
-    if (!els.showcaseTrack) return;
-
-    const totalWorks = state.visiblePaintings.length;
-    const totalSlides = state.totalSlides;
-    state.currentSlide = Math.max(0, Math.min(state.currentSlide, Math.max(0, totalSlides - 1)));
-
-    if (instant) {
-      els.showcaseTrack.classList.add('is-dragging');
-    }
-
-    els.showcaseTrack.style.transform = 'translate3d(' + -state.currentSlide * 100 + '%, 0, 0)';
-
-    if (instant) {
-      // Force reflow so transform jumps cleanly without flash
-      void els.showcaseTrack.offsetWidth;
-      els.showcaseTrack.classList.remove('is-dragging');
-    }
-
-    // Manage accessibility & focusability of offscreen slides
-    Array.from(els.showcaseTrack.children).forEach((slideEl, idx) => {
-      const isCurrent = idx === state.currentSlide;
-      slideEl.setAttribute('aria-hidden', String(!isCurrent));
-      slideEl.querySelectorAll('.art-card-trigger').forEach((btn) => {
-        btn.tabIndex = isCurrent ? 0 : -1;
-      });
-    });
-
-    // Update Prev / Next
-    if (els.showcasePrevBtn) {
-      els.showcasePrevBtn.disabled = state.currentSlide <= 0;
-    }
-    if (els.showcaseNextBtn) {
-      els.showcaseNextBtn.disabled = state.currentSlide >= totalSlides - 1;
-    }
-
-    // Update Controls Visibility & Readout
-    if (els.showcaseControls) {
-      els.showcaseControls.classList.toggle('is-single-slide', totalSlides <= 1);
-    }
-
-    if (els.showcaseReadout) {
-      if (totalWorks === 0) {
-        els.showcaseReadout.textContent = '';
-      } else if (totalWorks === 1) {
-        els.showcaseReadout.textContent = 'Showing 1 work';
-      } else if (totalSlides === 1) {
-        els.showcaseReadout.textContent = 'Showing ' + totalWorks + ' works';
-      } else {
-        const start = state.currentSlide * state.perSlide + 1;
-        const end = Math.min(totalWorks, start + state.perSlide - 1);
-        const noun = start === end ? 'Work' : 'Works';
-        const rangeText = start === end ? String(start) : start + '–' + end;
-        els.showcaseReadout.textContent =
-          'Slide ' +
-          pad2(state.currentSlide + 1) +
-          ' / ' +
-          pad2(totalSlides) +
-          ' · ' +
-          noun +
-          ' ' +
-          rangeText +
-          ' of ' +
-          totalWorks;
+    if (totalSlides > maxVisible) {
+      const half = Math.floor(maxVisible / 2);
+      start = Math.max(0, state.currentSlide - half);
+      end = Math.min(totalSlides - 1, start + maxVisible - 1);
+      if (end - start < maxVisible - 1) {
+        start = Math.max(0, end - maxVisible + 1);
       }
     }
 
-    // Progress hairline
-    if (els.showcaseProgressBar && totalSlides > 0) {
-      const progress = (state.currentSlide + 1) / totalSlides;
-      els.showcaseProgressBar.style.transform = 'scaleX(' + progress.toFixed(4) + ')';
-    }
-
-    // Active dot
-    if (els.showcaseDots) {
-      let activeDot = null;
-      Array.from(els.showcaseDots.children).forEach((dot, idx) => {
-        const isCurrent = idx === state.currentSlide;
-        dot.classList.toggle('is-active', isCurrent);
-        dot.setAttribute('aria-selected', String(isCurrent));
-        if (isCurrent) {
-          dot.setAttribute('aria-current', 'true');
-          activeDot = dot;
-        } else {
-          dot.removeAttribute('aria-current');
-        }
-      });
-
-      const syncDotsScrollable = () => {
-        if (!els.showcaseDots || els.showcaseDots.clientWidth === 0) return;
-        const overflows = els.showcaseDots.scrollWidth > els.showcaseDots.clientWidth + 2;
-        els.showcaseDots.classList.toggle('is-scrollable', overflows);
-        if (activeDot && overflows) {
-          const targetScroll = activeDot.offsetLeft - els.showcaseDots.clientWidth / 2 + activeDot.offsetWidth / 2;
-          els.showcaseDots.scrollTo({ left: Math.max(0, targetScroll), behavior: instant ? 'auto' : 'smooth' });
-        }
-      };
-
-      syncDotsScrollable();
-    }
-
-    prefetchNearbySlides(state.currentSlide);
-  }
-
-  function goToSlide(index, instant) {
-    const clamped = Math.max(0, Math.min(index, Math.max(0, state.totalSlides - 1)));
-    state.currentSlide = clamped;
-    updateShowcaseUI(instant);
-  }
-
-  function renderShowcase(preserveSlideIndex) {
-    if (!els.showcaseTrack || !els.showcaseDots) return;
-    els.showcaseTrack.textContent = '';
-    els.showcaseDots.textContent = '';
-
-    const list = state.visiblePaintings;
-    const perSlide = state.perSlide;
-    const totalSlides = Math.max(1, Math.ceil(list.length / perSlide));
-    state.totalSlides = totalSlides;
-
-    if (!preserveSlideIndex) {
-      state.currentSlide = 0;
-    } else {
-      state.currentSlide = Math.max(0, Math.min(state.currentSlide, totalSlides - 1));
-    }
-
-    if (list.length === 0) {
-      if (els.showcaseControls) els.showcaseControls.hidden = true;
-      return;
-    }
-
-    if (els.showcaseControls) els.showcaseControls.hidden = false;
-
-    for (let s = 0; s < totalSlides; s++) {
-      const slice = list.slice(s * perSlide, s * perSlide + perSlide);
-      const slideEl = createEl('div', 'showcase-slide');
-      slideEl.setAttribute('role', 'group');
-      slideEl.setAttribute('aria-roledescription', 'slide');
-      slideEl.setAttribute('aria-label', 'Slide ' + (s + 1) + ' of ' + totalSlides);
-
-      if (slice.length === 1 && perSlide > 1) {
-        slideEl.classList.add('is-single');
-      } else if (slice.length === 2 && perSlide === 3) {
-        slideEl.classList.add('is-pair');
-      }
-
-      // Eagerly load Slide 1 and Slide 2 so initial render and first slide step feel instant
-      const eagerSlide = s === state.currentSlide || s === state.currentSlide + 1 || s === 0 || s === 1;
-      slice.forEach((painting) => {
-        slideEl.appendChild(buildArtworkCard(painting, eagerSlide));
-      });
-
-      els.showcaseTrack.appendChild(slideEl);
-    }
-
-    // Build slide indicator pills
-    els.showcaseDots.classList.toggle('is-scrollable', totalSlides > 14);
-    for (let s = 0; s < totalSlides; s++) {
-      const dot = createEl('button', 'showcase-dot');
+    for (let i = start; i <= end; i += 1) {
+      const dot = document.createElement('button');
       dot.type = 'button';
+      dot.className = 'carousel-dot';
+      if (i === state.currentSlide) dot.classList.add('is-active');
+      else if (totalSlides > maxVisible && (i === start && start > 0 || i === end && end < totalSlides - 1)) {
+        dot.classList.add('is-far');
+      }
       dot.setAttribute('role', 'tab');
-      dot.setAttribute('aria-label', 'Go to slide ' + (s + 1) + ' of ' + totalSlides);
-      dot.addEventListener('click', () => goToSlide(s, false));
-      els.showcaseDots.appendChild(dot);
+      dot.setAttribute('aria-selected', String(i === state.currentSlide));
+      dot.setAttribute('aria-label', 'Go to slide ' + (i + 1) + ' of ' + totalSlides);
+      dot.addEventListener('click', () => goToSlide(i));
+      dom.carouselDots.appendChild(dot);
     }
-
-    updateShowcaseUI(true);
   }
 
-  function renderGridWall() {
-    if (!els.galleryGrid) return;
-    els.galleryGrid.textContent = '';
+  function renderCollection() {
+    const filtered = getFilteredPaintings();
 
-    state.visiblePaintings.forEach((painting, index) => {
-      els.galleryGrid.appendChild(buildArtworkCard(painting, index < 6));
+    if (dom.filterSummary) {
+      dom.filterSummary.textContent =
+        state.activeFilter === 'all'
+          ? 'Curated studio collection'
+          : 'Selected ' + getMediumName(state.activeFilter).toLowerCase() + ' works';
+    }
+
+    if (state.viewMode === 'slide') {
+      if (dom.slideShowcase) dom.slideShowcase.hidden = false;
+      if (dom.gridShowcase) dom.gridShowcase.hidden = true;
+      if (dom.carouselControlsRow) dom.carouselControlsRow.hidden = false;
+      renderSlideTrack(filtered);
+    } else {
+      if (dom.slideShowcase) dom.slideShowcase.hidden = true;
+      if (dom.gridShowcase) dom.gridShowcase.hidden = false;
+      if (dom.carouselControlsRow) dom.carouselControlsRow.hidden = true;
+      renderGrid(filtered);
+    }
+  }
+
+  function renderSlideTrack(filtered) {
+    if (!dom.showcaseTrack) return;
+    const total = filtered.length;
+    const perSlide = state.perSlide;
+    const totalSlides = Math.max(1, Math.ceil(total / perSlide));
+
+    if (state.currentSlide >= totalSlides) state.currentSlide = totalSlides - 1;
+    if (state.currentSlide < 0) state.currentSlide = 0;
+
+    const startIdx = state.currentSlide * perSlide;
+    const slice = filtered.slice(startIdx, startIdx + perSlide);
+
+    dom.showcaseTrack.innerHTML = '';
+    dom.showcaseTrack.classList.toggle('is-single', slice.length === 1);
+    dom.showcaseTrack.classList.toggle('is-pair', slice.length === 2);
+
+    slice.forEach((painting, offset) => {
+      dom.showcaseTrack.appendChild(buildArtCard(painting, filtered, startIdx + offset));
+    });
+
+    const displayStart = total === 0 ? 0 : startIdx + 1;
+    const displayEnd = startIdx + slice.length;
+    const workWord = displayStart === displayEnd ? 'WORK' : 'WORKS';
+    const rangeText = displayStart === displayEnd
+      ? String(displayStart)
+      : displayStart + '–' + displayEnd;
+
+    if (dom.carouselReadout) {
+      dom.carouselReadout.textContent =
+        'SLIDE ' + pad2(state.currentSlide + 1) + ' / ' + pad2(totalSlides) +
+        ' · ' + workWord + ' ' + rangeText + ' OF ' + total;
+    }
+
+    if (dom.slidePrevBtn) dom.slidePrevBtn.disabled = state.currentSlide === 0;
+    if (dom.slideNextBtn) dom.slideNextBtn.disabled = state.currentSlide >= totalSlides - 1;
+
+    renderDots(totalSlides);
+  }
+
+  function renderGrid(filtered) {
+    if (!dom.galleryGrid) return;
+    dom.galleryGrid.innerHTML = '';
+    filtered.forEach((painting, idx) => {
+      dom.galleryGrid.appendChild(buildArtCard(painting, filtered, idx));
     });
   }
 
-  function renderCollection(preserveSlideIndex) {
-    const filtered =
-      state.activeFilter === 'all'
-        ? paintings.slice()
-        : paintings.filter((p) => p.medium === state.activeFilter);
+  function goToSlide(index) {
+    const filtered = getFilteredPaintings();
+    const totalSlides = Math.max(1, Math.ceil(filtered.length / state.perSlide));
+    const clamped = Math.max(0, Math.min(totalSlides - 1, index));
+    if (clamped === state.currentSlide) return;
 
-    state.visiblePaintings = filtered;
-
-    const isEmpty = filtered.length === 0;
-    if (els.galleryEmpty) els.galleryEmpty.hidden = !isEmpty;
-
-    renderShowcase(preserveSlideIndex);
-    renderGridWall();
-
-    syncViewModeVisibility();
-  }
-
-  function syncViewModeVisibility() {
-    const isEmpty = state.visiblePaintings.length === 0;
-    const isSlide = state.viewMode === 'slide';
-
-    if (els.showcaseShell) els.showcaseShell.hidden = isEmpty || !isSlide;
-    if (els.galleryGrid) els.galleryGrid.hidden = isEmpty || isSlide;
-
-    if (els.viewSlideBtn) {
-      els.viewSlideBtn.classList.toggle('is-active', isSlide);
-      els.viewSlideBtn.setAttribute('aria-pressed', String(isSlide));
-    }
-    if (els.viewGridBtn) {
-      els.viewGridBtn.classList.toggle('is-active', !isSlide);
-      els.viewGridBtn.setAttribute('aria-pressed', String(!isSlide));
+    state.currentSlide = clamped;
+    if (dom.showcaseTrack) {
+      dom.showcaseTrack.classList.add('is-switching');
+      setTimeout(() => {
+        renderSlideTrack(filtered);
+        requestAnimationFrame(() => dom.showcaseTrack.classList.remove('is-switching'));
+      }, 110);
+    } else {
+      renderSlideTrack(filtered);
     }
   }
 
-  function setViewMode(mode) {
-    if (mode !== 'slide' && mode !== 'grid') return;
-    if (state.viewMode === mode) return;
-    state.viewMode = mode;
-    syncViewModeVisibility();
-    if (mode === 'slide') {
-      updateShowcaseUI(true);
+  function initCarouselControls() {
+    if (dom.slidePrevBtn) {
+      dom.slidePrevBtn.addEventListener('click', () => goToSlide(state.currentSlide - 1));
     }
-  }
+    if (dom.slideNextBtn) {
+      dom.slideNextBtn.addEventListener('click', () => goToSlide(state.currentSlide + 1));
+    }
 
-  function applyFilter(filterId, shouldScroll) {
-    state.activeFilter = filterId;
+    if (dom.viewSlideBtn && dom.viewGridBtn) {
+      dom.viewSlideBtn.addEventListener('click', () => {
+        state.viewMode = 'slide';
+        dom.viewSlideBtn.classList.add('is-active');
+        dom.viewSlideBtn.setAttribute('aria-pressed', 'true');
+        dom.viewGridBtn.classList.remove('is-active');
+        dom.viewGridBtn.setAttribute('aria-pressed', 'false');
+        renderCollection();
+      });
 
-    if (els.filterBar) {
-      els.filterBar.querySelectorAll('.filter-btn').forEach((btn) => {
-        const active = btn.dataset.filter === filterId;
-        btn.classList.toggle('is-active', active);
-        btn.setAttribute('aria-pressed', String(active));
+      dom.viewGridBtn.addEventListener('click', () => {
+        state.viewMode = 'grid';
+        dom.viewGridBtn.classList.add('is-active');
+        dom.viewGridBtn.setAttribute('aria-pressed', 'true');
+        dom.viewSlideBtn.classList.remove('is-active');
+        dom.viewSlideBtn.setAttribute('aria-pressed', 'false');
+        renderCollection();
       });
     }
 
-    const doRender = () => {
-      renderCollection(false);
-      if (els.showcaseShell) {
-        els.showcaseShell.classList.remove('is-switching');
-      }
-      if (els.filterStatus) {
-        const label = filterId === 'all' ? 'all mediums' : getMediumName(filterId);
-        els.filterStatus.textContent =
-          'Showing ' + state.visiblePaintings.length + ' artworks in ' + label + '.';
-      }
-    };
-
-    window.clearTimeout(state.filterSwitchTimer);
-
-    if (state.viewMode === 'slide' && els.showcaseShell && !prefersReducedMotion) {
-      els.showcaseShell.classList.add('is-switching');
-      state.filterSwitchTimer = window.setTimeout(doRender, 190);
-    } else {
-      doRender();
-    }
-
-    if (shouldScroll) {
-      const section = document.getElementById('collection');
-      if (section) {
-        section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }
-  }
-
-  function initShowcaseInteractions() {
-    if (els.viewSlideBtn) {
-      els.viewSlideBtn.addEventListener('click', () => setViewMode('slide'));
-    }
-    if (els.viewGridBtn) {
-      els.viewGridBtn.addEventListener('click', () => setViewMode('grid'));
-    }
-
-    if (els.showcasePrevBtn) {
-      els.showcasePrevBtn.addEventListener('click', () => goToSlide(state.currentSlide - 1, false));
-    }
-    if (els.showcaseNextBtn) {
-      els.showcaseNextBtn.addEventListener('click', () => goToSlide(state.currentSlide + 1, false));
-    }
-
-    // Keyboard arrow navigation when focus is inside .showcase-shell
-    if (els.showcaseShell) {
-      els.showcaseShell.addEventListener('keydown', (e) => {
-        if (state.viewMode !== 'slide' || state.lightboxOpen) return;
-        const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
-        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-
+    /* Keyboard arrow navigation when carousel focused */
+    if (dom.slideShowcase) {
+      dom.slideShowcase.addEventListener('keydown', (e) => {
         if (e.key === 'ArrowLeft') {
           e.preventDefault();
-          goToSlide(state.currentSlide - 1, false);
+          goToSlide(state.currentSlide - 1);
         } else if (e.key === 'ArrowRight') {
           e.preventDefault();
-          goToSlide(state.currentSlide + 1, false);
+          goToSlide(state.currentSlide + 1);
         }
       });
-    }
 
-    // Pointer / touch horizontal swipe (> 48px threshold, cancels card click on drag)
-    if (els.showcaseViewport && els.showcaseTrack) {
-      let activePointerId = null;
+      /* Swipe gesture > 48px */
       let startX = 0;
       let startY = 0;
-      let deltaX = 0;
-      let axisLocked = null; // 'x' | 'y' | null
-      let suppressNextClick = false;
+      let tracking = false;
 
-      els.showcaseViewport.addEventListener(
-        'click',
-        (e) => {
-          if (suppressNextClick) {
-            e.preventDefault();
-            e.stopPropagation();
-            suppressNextClick = false;
-          }
-        },
-        true
-      );
-
-      els.showcaseViewport.addEventListener('pointerdown', (e) => {
-        if (state.viewMode !== 'slide' || state.totalSlides <= 1) return;
+      dom.slideShowcase.addEventListener('pointerdown', (e) => {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
-
-        activePointerId = e.pointerId;
         startX = e.clientX;
         startY = e.clientY;
-        deltaX = 0;
-        axisLocked = null;
-        suppressNextClick = false;
+        tracking = true;
       });
 
-      window.addEventListener('pointermove', (e) => {
-        if (activePointerId === null || e.pointerId !== activePointerId) return;
-
+      dom.slideShowcase.addEventListener('pointerup', (e) => {
+        if (!tracking) return;
+        tracking = false;
         const dx = e.clientX - startX;
         const dy = e.clientY - startY;
-
-        if (!axisLocked) {
-          if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
-            axisLocked = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
-            if (axisLocked === 'x') {
-              els.showcaseTrack.classList.add('is-dragging');
-            }
-          } else {
-            return;
-          }
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) {
+          if (dx < 0) goToSlide(state.currentSlide + 1);
+          else goToSlide(state.currentSlide - 1);
         }
-
-        if (axisLocked !== 'x') return;
-
-        deltaX = dx;
-        const viewportWidth = els.showcaseViewport.clientWidth || 1;
-        // Soft resistance when pulling past first or last slide
-        const atStart = state.currentSlide === 0 && dx > 0;
-        const atEnd = state.currentSlide === state.totalSlides - 1 && dx < 0;
-        const effectiveDx = atStart || atEnd ? dx * 0.28 : dx;
-        const pct = -state.currentSlide * 100 + (effectiveDx / viewportWidth) * 100;
-        els.showcaseTrack.style.transform = 'translate3d(' + pct.toFixed(3) + '%, 0, 0)';
       });
 
-      const finishDrag = (e) => {
-        if (activePointerId === null || (e && e.pointerId !== undefined && e.pointerId !== activePointerId)) return;
-        const wasHorizontal = axisLocked === 'x';
-        const finalDx = deltaX;
-
-        activePointerId = null;
-        axisLocked = null;
-        deltaX = 0;
-
-        if (!wasHorizontal) return;
-
-        els.showcaseTrack.classList.remove('is-dragging');
-
-        if (Math.abs(finalDx) > 8) {
-          suppressNextClick = true;
-          // Clear click-suppress guard shortly after pointerup in case no click fires
-          window.setTimeout(() => {
-            suppressNextClick = false;
-          }, 120);
-        }
-
-        if (finalDx <= -48 && state.currentSlide < state.totalSlides - 1) {
-          goToSlide(state.currentSlide + 1, false);
-        } else if (finalDx >= 48 && state.currentSlide > 0) {
-          goToSlide(state.currentSlide - 1, false);
-        } else {
-          goToSlide(state.currentSlide, false);
-        }
-      };
-
-      window.addEventListener('pointerup', finishDrag);
-      window.addEventListener('pointercancel', finishDrag);
+      dom.slideShowcase.addEventListener('pointercancel', () => {
+        tracking = false;
+      });
     }
 
-    // Recompute slides cleanly on breakpoint resize, preserving first visible artwork index
-    let resizeTimer = null;
+    /* Responsive per-slide update on resize */
+    let resizeTimer;
     window.addEventListener('resize', () => {
-      window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(() => {
-        const nextPerSlide = getItemsPerSlide();
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        const nextPerSlide = getPerSlideCount();
         if (nextPerSlide !== state.perSlide) {
-          const firstVisibleArtworkIndex = state.currentSlide * state.perSlide;
+          const oldStart = state.currentSlide * state.perSlide;
           state.perSlide = nextPerSlide;
-          state.currentSlide = Math.floor(firstVisibleArtworkIndex / nextPerSlide);
-          renderShowcase(true);
-        } else if (els.showcaseDots) {
-          els.showcaseDots.classList.toggle(
-            'is-scrollable',
-            els.showcaseDots.scrollWidth > els.showcaseDots.clientWidth + 2
-          );
+          state.currentSlide = Math.floor(oldStart / state.perSlide);
+          if (state.viewMode === 'slide') renderCollection();
         }
       }, 120);
     });
+
+    /* Gold Leaf feature spread jump button */
+    if (dom.filterGoldBtn) {
+      dom.filterGoldBtn.addEventListener('click', () => {
+        setFilter('charcoal-gold');
+        const target = document.getElementById('collection');
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
   }
 
-  /* --------------------------------------------------------------------------
-     4-Discipline Mediums Section
-     -------------------------------------------------------------------------- */
-  function renderMediums() {
-    if (!els.mediumsGrid) return;
-    els.mediumsGrid.textContent = '';
+  /* ------------------------------------------------------------------------
+     Direct Artwork Triggers (Hero, Spotlight, Studio Pill, Gold Leaf)
+     ------------------------------------------------------------------------ */
+  function initCutoutTriggers() {
+    document.addEventListener('click', (e) => {
+      const trigger = e.target.closest('[data-open-artwork]');
+      if (!trigger) return;
+      const artId = trigger.dataset.openArtwork;
+      if (!artId || !PAINTING_MAP[artId]) return;
 
-    mediums.forEach((m, index) => {
-      const count = countByMedium(m.id);
-      const card = createEl('button', 'medium-card');
-      card.type = 'button';
-      card.setAttribute('data-reveal', '');
-      card.style.setProperty('--medium-accent', m.accent || '#A45334');
-      card.style.setProperty('--reveal-delay', index * 75 + 'ms');
-      card.setAttribute('aria-label', 'Filter collection to ' + m.name + ' (' + count + ' works)');
-
-      const top = createEl('div', 'medium-card-top');
-      const swatch = createEl('span', 'medium-swatch');
-      swatch.setAttribute('aria-hidden', 'true');
-      top.appendChild(swatch);
-      top.appendChild(createEl('span', 'medium-count', count + (count === 1 ? ' Work' : ' Works')));
-
-      card.appendChild(top);
-      card.appendChild(createEl('h3', 'medium-title', m.name));
-      card.appendChild(createEl('p', 'medium-desc', m.description));
-
-      const link = createEl('span', 'medium-link');
-      link.appendChild(createEl('span', null, 'Explore Works'));
-      const arrow = createEl('span', null, '→');
-      arrow.setAttribute('aria-hidden', 'true');
-      link.appendChild(arrow);
-      card.appendChild(link);
-
-      card.addEventListener('click', () => {
-        applyFilter(m.id, true);
-      });
-
-      els.mediumsGrid.appendChild(card);
+      const idx = PAINTINGS.findIndex((p) => p.id === artId);
+      openLightbox(PAINTINGS, idx >= 0 ? idx : 0);
     });
   }
 
-  /* --------------------------------------------------------------------------
-     Her Story Editorial Spread
-     -------------------------------------------------------------------------- */
-  function renderStory() {
-    if (els.studioImage && artist.studioImage) {
-      bindImageFallback(els.studioImage, els.storyMediaBox);
-      els.studioImage.src = artist.studioImage;
-      els.studioImage.alt =
-        'The sunlit studio table of ' + artist.name + ' with oil pastels, charcoal, gold leaf, and acrylic brushes';
-    }
+  /* ------------------------------------------------------------------------
+     Accessible Full-Screen Lightbox Viewer
+     ------------------------------------------------------------------------ */
+  function resetZoom() {
+    state.zoomed = false;
+    state.panX = 0;
+    state.panY = 0;
+    if (dom.lightboxViewport) dom.lightboxViewport.classList.remove('is-zoomed', 'is-dragging');
+    if (dom.lightboxFrameInner) dom.lightboxFrameInner.style.transform = 'translate3d(0px, 0px, 0px) scale(1)';
+    if (dom.lightboxZoomBtn) dom.lightboxZoomBtn.setAttribute('aria-pressed', 'false');
+    if (dom.lightboxZoomLabel) dom.lightboxZoomLabel.textContent = 'Zoom 1.8×';
+    if (dom.zoomIconPlus) dom.zoomIconPlus.style.display = '';
+  }
 
-    if (els.storyLead && artist.bioLead) {
-      els.storyLead.textContent = artist.bioLead;
+  function applyZoomTransform() {
+    if (!dom.lightboxFrameInner) return;
+    if (!state.zoomed) {
+      resetZoom();
+      return;
     }
+    dom.lightboxFrameInner.style.transform =
+      'translate3d(' + state.panX + 'px, ' + state.panY + 'px, 0px) scale(1.8)';
+  }
 
-    if (els.storyQuote && artist.pullQuote) {
-      els.storyQuote.textContent = '“' + artist.pullQuote.replace(/^[“"]+|[”"]+$/g, '') + '”';
+  function renderLightboxItem() {
+    const item = state.lightboxList[state.lightboxIndex];
+    if (!item) return;
+
+    resetZoom();
+
+    if (dom.lightboxImage) {
+      dom.lightboxImage.src = item.image;
+      dom.lightboxImage.alt = item.title + ', ' + item.mediumLabel + ' by Suman Srivastava';
     }
-
-    if (els.storyParagraphs && Array.isArray(artist.bioParagraphs)) {
-      els.storyParagraphs.textContent = '';
-      artist.bioParagraphs.forEach((para) => {
-        els.storyParagraphs.appendChild(createEl('p', null, para));
-      });
+    if (dom.lightboxCatTop) dom.lightboxCatTop.textContent = 'CAT. ' + item.catalogNumber;
+    if (dom.lightboxCounter) {
+      dom.lightboxCounter.textContent = getMediumName(item.medium);
     }
+    if (dom.lightboxCatalog) dom.lightboxCatalog.textContent = 'CAT. ' + item.catalogNumber;
+    if (dom.lightboxMediumDot) dom.lightboxMediumDot.style.background = getMediumAccent(item.medium);
+    if (dom.lightboxMediumName) dom.lightboxMediumName.textContent = getMediumName(item.medium);
+    if (dom.lightboxTitle) dom.lightboxTitle.textContent = item.title;
+    if (dom.lightboxMediumLabel) dom.lightboxMediumLabel.textContent = item.mediumLabel;
+    if (dom.lightboxYear) dom.lightboxYear.textContent = item.year;
+    if (dom.lightboxDimensions) dom.lightboxDimensions.textContent = item.dimensions;
+    if (dom.lightboxStatus) dom.lightboxStatus.textContent = item.status || 'Original Work';
+    if (dom.lightboxStory) dom.lightboxStory.textContent = item.story || '';
 
-    if (els.chaptersGrid && Array.isArray(artist.chapters)) {
-      els.chaptersGrid.textContent = '';
-      artist.chapters.forEach((ch, idx) => {
-        const li = createEl('li', 'chapter-item');
-        li.setAttribute('data-reveal', '');
-        li.style.setProperty('--reveal-delay', idx * 100 + 'ms');
-        const marker = createEl('span', 'chapter-marker');
-        marker.setAttribute('aria-hidden', 'true');
-        li.appendChild(marker);
-        li.appendChild(createEl('p', 'chapter-label', ch.label));
-        li.appendChild(createEl('h3', 'chapter-title', ch.title));
-        li.appendChild(createEl('p', 'chapter-text', ch.text));
-        els.chaptersGrid.appendChild(li);
-      });
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, '', '#artwork=' + encodeURIComponent(item.id));
     }
   }
 
-  /* --------------------------------------------------------------------------
-     Inquire / Netlify Forms Delivery + Graceful Static Fallback
-     -------------------------------------------------------------------------- */
-  function initInquirySection() {
-    if (els.inquireLocation && artist.location) {
-      els.inquireLocation.textContent = artist.location;
-    }
-
-    const contactEmail = typeof artist.contactEmail === 'string' ? artist.contactEmail.trim() : '';
-    if (els.inquireEmailWrap && els.inquireEmailLink) {
-      if (contactEmail) {
-        els.inquireEmailWrap.hidden = false;
-        els.inquireEmailLink.textContent = contactEmail;
-        els.inquireEmailLink.href = 'mailto:' + contactEmail;
-      } else {
-        els.inquireEmailWrap.hidden = true;
-      }
-    }
-
-    // Populate artwork selector dropdown
-    if (els.inquiryArtwork) {
-      els.inquiryArtwork.textContent = '';
-      const generalOpt = document.createElement('option');
-      generalOpt.value = 'general';
-      generalOpt.textContent = 'General Inquiry / Commission';
-      els.inquiryArtwork.appendChild(generalOpt);
-
-      paintings.forEach((p) => {
-        const opt = document.createElement('option');
-        opt.value = p.id;
-        opt.textContent = 'CAT. ' + p.catalogNumber + ' — ' + p.title + ' (' + getMediumName(p.medium) + ')';
-        els.inquiryArtwork.appendChild(opt);
-      });
-    }
-
-    if (!els.inquiryForm) return;
-
-    const clearFieldError = (input, errorEl) => {
-      if (input) input.removeAttribute('aria-invalid');
-      if (errorEl) errorEl.textContent = '';
-    };
-
-    els.inquiryName.addEventListener('input', () => clearFieldError(els.inquiryName, els.errorName));
-    els.inquiryEmail.addEventListener('input', () => clearFieldError(els.inquiryEmail, els.errorEmail));
-    els.inquiryMessage.addEventListener('input', () => clearFieldError(els.inquiryMessage, els.errorMessage));
-
-    let lastFormattedNote = '';
-
-    els.inquiryForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-
-      const name = els.inquiryName.value.trim();
-      const email = els.inquiryEmail.value.trim();
-      const message = els.inquiryMessage.value.trim();
-      const artworkId = els.inquiryArtwork.value;
-
-      let valid = true;
-
-      if (!name) {
-        els.inquiryName.setAttribute('aria-invalid', 'true');
-        els.errorName.textContent = 'Please share your name.';
-        valid = false;
-      }
-
-      if (!email || !isValidEmail(email)) {
-        els.inquiryEmail.setAttribute('aria-invalid', 'true');
-        els.errorEmail.textContent = 'Please enter a valid email address.';
-        valid = false;
-      }
-
-      if (message.length < 10) {
-        els.inquiryMessage.setAttribute('aria-invalid', 'true');
-        els.errorMessage.textContent = 'Please write a short message (at least 10 characters).';
-        valid = false;
-      }
-
-      if (!valid) {
-        const firstInvalid = els.inquiryForm.querySelector('[aria-invalid="true"]');
-        if (firstInvalid) firstInvalid.focus();
-        return;
-      }
-
-      const selectedArtwork = artworkId !== 'general' ? findPaintingById(artworkId) : null;
-      const subjectLabel = selectedArtwork
-        ? 'CAT. ' + selectedArtwork.catalogNumber + ' — ' + selectedArtwork.title
-        : 'General Inquiry / Commission';
-
-      lastFormattedNote = [
-        'To: ' + artist.name + ' Studio',
-        'Regarding: ' + subjectLabel,
-        'From: ' + name + ' <' + email + '>',
-        '',
-        message
-      ].join('\n');
-
-      const formData = new FormData(els.inquiryForm);
-      formData.set('form-name', 'gallery-inquiry');
-      formData.set('artwork', subjectLabel);
-
-      if (els.inquirySubmitBtn) {
-        els.inquirySubmitBtn.disabled = true;
-        els.inquirySubmitBtn.textContent = 'Sending…';
-      }
-
-      let delivered = false;
-      try {
-        const res = await fetch('/', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams(formData).toString()
-        });
-        delivered = res.ok;
-      } catch (err) {
-        delivered = false;
-      } finally {
-        if (els.inquirySubmitBtn) {
-          els.inquirySubmitBtn.disabled = false;
-          els.inquirySubmitBtn.textContent = 'Send Inquiry';
-        }
-      }
-
-      if (els.confirmationTitle && els.confirmationSub) {
-        if (delivered) {
-          els.confirmationTitle.textContent = 'Inquiry Sent';
-          els.confirmationSub.textContent =
-            'Thank you for writing. Your message has been delivered to ' + artist.name + '’s studio.';
-        } else {
-          els.confirmationTitle.textContent = 'Your note is ready to share';
-          els.confirmationSub.textContent = getCleanInstagramHandle()
-            ? 'Copy your formatted note below or send it directly on Instagram.'
-            : 'Copy your formatted note below to share it directly with the studio.';
-        }
-      }
-
-      els.notePreview.textContent = lastFormattedNote;
-
-      if (contactEmail && els.mailtoNoteBtn) {
-        const mailSubject = encodeURIComponent('Gallery Inquiry: ' + subjectLabel);
-        const mailBody = encodeURIComponent(lastFormattedNote);
-        els.mailtoNoteBtn.href = 'mailto:' + contactEmail + '?subject=' + mailSubject + '&body=' + mailBody;
-        els.mailtoNoteBtn.hidden = false;
-      } else if (els.mailtoNoteBtn) {
-        els.mailtoNoteBtn.hidden = true;
-      }
-
-      els.inquiryForm.hidden = true;
-      els.inquiryConfirmation.hidden = false;
-      els.copyNoteBtn.textContent = 'Copy Note';
-      els.copyNoteBtn.focus();
-    });
-
-    if (els.copyNoteBtn) {
-      els.copyNoteBtn.addEventListener('click', async () => {
-        const ok = await copyText(lastFormattedNote);
-        if (ok) {
-          els.copyNoteBtn.textContent = 'Note Copied ✓';
-          showToast('Note copied to clipboard.');
-          window.setTimeout(() => {
-            els.copyNoteBtn.textContent = 'Copy Note';
-          }, 2400);
-        } else {
-          showToast('Could not copy automatically. Please select and copy the preview text.');
-        }
-      });
-    }
-
-    if (els.newNoteBtn) {
-      els.newNoteBtn.addEventListener('click', () => {
-        els.inquiryConfirmation.hidden = true;
-        els.inquiryForm.hidden = false;
-        els.inquiryMessage.value = '';
-        els.inquiryMessage.focus();
-      });
-    }
-  }
-
-  /* --------------------------------------------------------------------------
-     Full-Screen Accessible Lightbox Exhibition Viewer
-     -------------------------------------------------------------------------- */
-  function getLightboxList() {
-    return state.visiblePaintings.length > 0 ? state.visiblePaintings : paintings;
-  }
-
-  function setZoom(zoomed) {
-    state.zoomed = zoomed;
-    if (!els.lightboxViewport || !els.lightboxZoomBtn || !els.lightboxZoomLabel) return;
-
-    els.lightboxViewport.classList.toggle('is-zoomed', zoomed);
-    els.lightboxZoomBtn.setAttribute('aria-pressed', String(zoomed));
-    els.lightboxZoomLabel.textContent = zoomed ? 'Fit View' : 'Zoom 1.8×';
-    if (els.zoomIconPlus) {
-      els.zoomIconPlus.setAttribute('d', zoomed ? 'M6.5 9H11.5' : 'M9 6.5V11.5M6.5 9H11.5');
-    }
-
-    if (!zoomed) {
-      els.lightboxViewport.scrollLeft = 0;
-      els.lightboxViewport.scrollTop = 0;
-    } else {
-      window.requestAnimationFrame(() => {
-        const vp = els.lightboxViewport;
-        vp.scrollLeft = Math.max(0, (vp.scrollWidth - vp.clientWidth) / 2);
-        vp.scrollTop = Math.max(0, (vp.scrollHeight - vp.clientHeight) / 2);
-      });
-    }
-  }
-
-  function populateLightbox(painting, index, total, animateSwap) {
-    if (!painting) return;
-
-    els.lightboxCatTop.textContent = 'CAT. ' + painting.catalogNumber;
-    els.lightboxCounter.textContent = index + 1 + ' / ' + total;
-    els.lightboxCatalog.textContent = 'CAT. ' + painting.catalogNumber;
-    els.lightboxMediumDot.style.backgroundColor = getMediumAccent(painting.medium);
-    els.lightboxMediumName.textContent = getMediumName(painting.medium);
-    els.lightboxTitle.textContent = painting.title;
-    els.lightboxMediumLabel.textContent = painting.mediumLabel;
-    els.lightboxYear.textContent = painting.year || '—';
-    els.lightboxDimensions.textContent = painting.dimensions || '—';
-    els.lightboxStatus.textContent = painting.status || 'Original Work';
-    els.lightboxStory.textContent = painting.story || '';
-    els.lightboxPlaceholderNote.hidden = painting.isPlaceholder !== true;
-
-    els.lightboxImage.src = painting.image;
-    els.lightboxImage.alt = painting.title + ' — ' + painting.mediumLabel + ' by ' + artist.name;
-    els.lightboxCopyLabel.textContent = 'Copy Link';
-
-    if (animateSwap && els.lightboxFrameInner && !prefersReducedMotion) {
-      els.lightboxFrameInner.classList.remove('is-swapping');
-      void els.lightboxFrameInner.offsetWidth;
-      els.lightboxFrameInner.classList.add('is-swapping');
-    }
-
-    setZoom(false);
-
-    // Update URL hash cleanly without scrolling page
-    const desiredHash = '#' + painting.id;
-    if (window.location.hash !== desiredHash) {
-      if (window.history && typeof window.history.replaceState === 'function') {
-        window.history.replaceState(null, '', desiredHash);
-      } else {
-        window.location.hash = painting.id;
-      }
-    }
-  }
-
-  function openLightboxById(id, triggerEl) {
-    let list = getLightboxList();
-    let idx = list.findIndex((p) => p.id === id);
-    if (idx === -1) {
-      state.visiblePaintings = paintings.slice();
-      list = paintings;
-      idx = list.findIndex((p) => p.id === id);
-    }
-    if (idx === -1) return;
-
-    window.clearTimeout(state.lightboxCloseTimer);
-    state.lastFocusedElement = triggerEl || document.activeElement;
-    state.lightboxIndex = idx;
+  function openLightbox(list, index) {
+    if (!dom.lightbox || !list || !list.length) return;
+    state.lastFocused = document.activeElement;
+    state.lightboxList = list.slice();
+    state.lightboxIndex = Math.max(0, Math.min(list.length - 1, index));
     state.lightboxOpen = true;
 
-    populateLightbox(list[idx], idx, list.length, true);
+    renderLightboxItem();
 
-    els.lightbox.hidden = false;
-    els.lightbox.setAttribute('aria-hidden', 'false');
-    document.body.classList.add('lightbox-open');
+    dom.lightbox.hidden = false;
+    dom.lightbox.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
 
-    const multi = list.length > 1;
-    els.lightboxPrevBtn.hidden = !multi;
-    els.lightboxNextBtn.hidden = !multi;
-
-    window.requestAnimationFrame(() => {
-      els.lightbox.classList.add('is-open');
-      els.lightboxCloseBtn.focus();
+    requestAnimationFrame(() => {
+      dom.lightbox.classList.add('is-open');
+      if (dom.lightboxCloseBtn) dom.lightboxCloseBtn.focus();
     });
+  }
+
+  function closeLightbox() {
+    if (!dom.lightbox || !state.lightboxOpen) return;
+    state.lightboxOpen = false;
+    resetZoom();
+
+    dom.lightbox.classList.remove('is-open');
+    dom.lightbox.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+
+    if (window.history && window.history.replaceState && window.location.hash.startsWith('#artwork=')) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+
+    setTimeout(() => {
+      if (!state.lightboxOpen) dom.lightbox.hidden = true;
+    }, 240);
+
+    if (state.lastFocused && typeof state.lastFocused.focus === 'function') {
+      state.lastFocused.focus();
+    }
   }
 
   function stepLightbox(delta) {
-    const list = getLightboxList();
-    if (list.length <= 1) return;
-    state.lightboxIndex = (state.lightboxIndex + delta + list.length) % list.length;
-    populateLightbox(list[state.lightboxIndex], state.lightboxIndex, list.length, true);
-  }
-
-  function closeLightbox(skipHashClear) {
-    if (!state.lightboxOpen) return;
-    state.lightboxOpen = false;
-    setZoom(false);
-
-    els.lightbox.classList.remove('is-open');
-    els.lightbox.setAttribute('aria-hidden', 'true');
-    document.body.classList.remove('lightbox-open');
-
-    window.clearTimeout(state.lightboxCloseTimer);
-    const finishHide = () => {
-      if (!state.lightboxOpen) {
-        els.lightbox.hidden = true;
-      }
-    };
-
-    if (prefersReducedMotion) {
-      finishHide();
-    } else {
-      state.lightboxCloseTimer = window.setTimeout(finishHide, 260);
-    }
-
-    if (!skipHashClear) {
-      const currentHash = window.location.hash.replace(/^#/, '');
-      if (findPaintingById(currentHash)) {
-        if (window.history && typeof window.history.replaceState === 'function') {
-          window.history.replaceState(null, '', window.location.pathname + window.location.search);
-        }
-      }
-    }
-
-    if (state.lastFocusedElement && typeof state.lastFocusedElement.focus === 'function') {
-      state.lastFocusedElement.focus();
-    }
+    const len = state.lightboxList.length;
+    if (!len) return;
+    state.lightboxIndex = (state.lightboxIndex + delta + len) % len;
+    renderLightboxItem();
   }
 
   function initLightbox() {
-    if (!els.lightbox) return;
+    if (!dom.lightbox) return;
 
-    els.lightboxCloseBtn.addEventListener('click', () => closeLightbox(false));
-    els.lightboxBackdrop.addEventListener('click', () => closeLightbox(false));
-    els.lightboxPrevBtn.addEventListener('click', () => stepLightbox(-1));
-    els.lightboxNextBtn.addEventListener('click', () => stepLightbox(1));
+    if (dom.lightboxCloseBtn) dom.lightboxCloseBtn.addEventListener('click', closeLightbox);
+    if (dom.lightboxBackdrop) dom.lightboxBackdrop.addEventListener('click', closeLightbox);
+    if (dom.lightboxPrevBtn) dom.lightboxPrevBtn.addEventListener('click', () => stepLightbox(-1));
+    if (dom.lightboxNextBtn) dom.lightboxNextBtn.addEventListener('click', () => stepLightbox(1));
 
-    els.lightboxZoomBtn.addEventListener('click', () => setZoom(!state.zoomed));
+    if (dom.lightboxZoomBtn) {
+      dom.lightboxZoomBtn.addEventListener('click', () => {
+        if (state.zoomed) {
+          resetZoom();
+        } else {
+          state.zoomed = true;
+          dom.lightboxViewport.classList.add('is-zoomed');
+          dom.lightboxZoomBtn.setAttribute('aria-pressed', 'true');
+          if (dom.lightboxZoomLabel) dom.lightboxZoomLabel.textContent = 'Reset Zoom';
+          if (dom.zoomIconPlus) dom.zoomIconPlus.style.display = 'none';
+          applyZoomTransform();
+        }
+      });
+    }
 
-    // Click viewport image to toggle zoom when not dragging
-    let pointerMoved = false;
-    els.lightboxViewport.addEventListener('pointerdown', (e) => {
-      if (!state.zoomed || e.button !== 0) return;
-      state.isDragging = true;
-      pointerMoved = false;
-      state.dragStartX = e.clientX;
-      state.dragStartY = e.clientY;
-      state.scrollStartX = els.lightboxViewport.scrollLeft;
-      state.scrollStartY = els.lightboxViewport.scrollTop;
-      els.lightboxViewport.classList.add('is-dragging');
-    });
+    /* Click viewport to toggle zoom + drag to pan when zoomed */
+    if (dom.lightboxViewport) {
+      let dragging = false;
+      let moved = false;
+      let startX = 0;
+      let startY = 0;
+      let originX = 0;
+      let originY = 0;
 
-    window.addEventListener('pointermove', (e) => {
-      if (!state.isDragging) return;
-      const dx = e.clientX - state.dragStartX;
-      const dy = e.clientY - state.dragStartY;
-      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) pointerMoved = true;
-      els.lightboxViewport.scrollLeft = state.scrollStartX - dx;
-      els.lightboxViewport.scrollTop = state.scrollStartY - dy;
-    });
+      dom.lightboxViewport.addEventListener('pointerdown', (e) => {
+        if (!state.zoomed) return;
+        dragging = true;
+        moved = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        originX = state.panX;
+        originY = state.panY;
+        dom.lightboxViewport.classList.add('is-dragging');
+        if (dom.lightboxViewport.setPointerCapture) {
+          dom.lightboxViewport.setPointerCapture(e.pointerId);
+        }
+      });
 
-    window.addEventListener('pointerup', () => {
-      if (!state.isDragging) return;
-      state.isDragging = false;
-      els.lightboxViewport.classList.remove('is-dragging');
-    });
+      dom.lightboxViewport.addEventListener('pointermove', (e) => {
+        if (!dragging || !state.zoomed) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+        state.panX = Math.max(-320, Math.min(320, originX + dx));
+        state.panY = Math.max(-320, Math.min(320, originY + dy));
+        applyZoomTransform();
+      });
 
-    els.lightboxViewport.addEventListener('click', (e) => {
-      if (pointerMoved) {
-        pointerMoved = false;
-        return;
-      }
-      if (e.target === els.lightboxImage || e.target.closest('.lightbox-frame-inner')) {
-        setZoom(!state.zoomed);
-      }
-    });
-
-    // Copy Link
-    els.lightboxCopyBtn.addEventListener('click', async () => {
-      const list = getLightboxList();
-      const painting = list[state.lightboxIndex];
-      if (!painting) return;
-      const url = window.location.href.split('#')[0] + '#' + painting.id;
-      const ok = await copyText(url);
-      if (ok) {
-        els.lightboxCopyLabel.textContent = 'Copied ✓';
-        showToast('Direct artwork link copied.');
-        window.setTimeout(() => {
-          els.lightboxCopyLabel.textContent = 'Copy Link';
-        }, 2200);
-      } else {
-        showToast('Link ready in the browser address bar.');
-      }
-    });
-
-    // Inquire About This Piece
-    els.lightboxInquireBtn.addEventListener('click', () => {
-      const list = getLightboxList();
-      const painting = list[state.lightboxIndex];
-      closeLightbox(false);
-
-      if (els.inquiryConfirmation && !els.inquiryConfirmation.hidden) {
-        els.inquiryConfirmation.hidden = true;
-        els.inquiryForm.hidden = false;
+      function endDrag() {
+        dragging = false;
+        dom.lightboxViewport.classList.remove('is-dragging');
       }
 
-      if (painting && els.inquiryArtwork) {
-        els.inquiryArtwork.value = painting.id;
-      }
+      dom.lightboxViewport.addEventListener('pointerup', (e) => {
+        if (!state.zoomed) {
+          state.zoomed = true;
+          dom.lightboxViewport.classList.add('is-zoomed');
+          if (dom.lightboxZoomBtn) dom.lightboxZoomBtn.setAttribute('aria-pressed', 'true');
+          if (dom.lightboxZoomLabel) dom.lightboxZoomLabel.textContent = 'Reset Zoom';
+          if (dom.zoomIconPlus) dom.zoomIconPlus.style.display = 'none';
+          applyZoomTransform();
+          return;
+        }
+        const wasMoved = moved;
+        endDrag();
+        if (!wasMoved && e.target.closest('#lightbox-viewport')) {
+          resetZoom();
+        }
+      });
 
-      const inquireSection = document.getElementById('inquire');
-      if (inquireSection) {
-        inquireSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        window.setTimeout(() => {
-          if (els.inquiryName) els.inquiryName.focus({ preventScroll: true });
+      dom.lightboxViewport.addEventListener('pointercancel', endDrag);
+    }
+
+    if (dom.lightboxCopyBtn) {
+      dom.lightboxCopyBtn.addEventListener('click', () => {
+        const item = state.lightboxList[state.lightboxIndex];
+        if (!item) return;
+        const base = window.location.href.split('#')[0];
+        const url = base + '#artwork=' + encodeURIComponent(item.id);
+        copyText(url, () => {
+          showToast('Artwork link copied');
+          if (dom.lightboxCopyLabel) {
+            dom.lightboxCopyLabel.textContent = 'Copied!';
+            setTimeout(() => {
+              dom.lightboxCopyLabel.textContent = 'Copy Link';
+            }, 1600);
+          }
+        });
+      });
+    }
+
+    if (dom.lightboxInquireBtn) {
+      dom.lightboxInquireBtn.addEventListener('click', () => {
+        const item = state.lightboxList[state.lightboxIndex];
+        closeLightbox();
+        if (dom.inquiryArtwork && item) dom.inquiryArtwork.value = item.id;
+        if (dom.inquiryMessage && item && !dom.inquiryMessage.value.trim()) {
+          dom.inquiryMessage.value =
+            'Hello Suman, I would love to learn more about "' + item.title + '" (Cat. ' + item.catalogNumber + ').';
+        }
+        const inquireSection = document.getElementById('inquire');
+        if (inquireSection) inquireSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setTimeout(() => {
+          if (dom.inquiryName) dom.inquiryName.focus();
         }, 420);
-      }
-    });
+      });
+    }
 
-    // Keyboard navigation & focus trap
     document.addEventListener('keydown', (e) => {
       if (!state.lightboxOpen) return;
-
       if (e.key === 'Escape') {
         e.preventDefault();
-        closeLightbox(false);
+        closeLightbox();
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         stepLightbox(-1);
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         stepLightbox(1);
-      } else if (e.key === 'Tab') {
-        const focusable = Array.from(
-          els.lightbox.querySelectorAll('button:not([hidden]), a[href], [tabindex="0"]')
-        ).filter((el) => el.offsetParent !== null);
-        if (focusable.length === 0) return;
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
       }
     });
 
-    // Hash deep-linking support
-    const syncFromHash = () => {
-      const hashId = window.location.hash.replace(/^#/, '');
-      if (!hashId) {
-        if (state.lightboxOpen) closeLightbox(true);
+    /* Deep link support on initial load */
+    if (window.location.hash.startsWith('#artwork=')) {
+      const targetId = decodeURIComponent(window.location.hash.replace('#artwork=', ''));
+      const idx = PAINTINGS.findIndex((p) => p.id === targetId);
+      if (idx >= 0) {
+        setTimeout(() => openLightbox(PAINTINGS, idx), 160);
+      }
+    }
+  }
+
+  function copyText(text, onDone) {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(onDone).catch(() => fallbackCopy(text, onDone));
+    } else {
+      fallbackCopy(text, onDone);
+    }
+  }
+
+  function fallbackCopy(text, onDone) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      if (onDone) onDone();
+    } catch (_) {
+      showToast('Copy unavailable — select text manually');
+    }
+    ta.remove();
+  }
+
+  /* ------------------------------------------------------------------------
+     Band 6: Netlify Forms Inquiry Handler with Graceful Fallback
+     ------------------------------------------------------------------------ */
+  function initInquiryForm() {
+    if (!dom.inquiryForm) return;
+    let lastFormattedNote = '';
+
+    function clearErrors() {
+      [
+        [dom.inquiryName, dom.errorName],
+        [dom.inquiryEmail, dom.errorEmail],
+        [dom.inquiryMessage, dom.errorMessage]
+      ].forEach(([input, err]) => {
+        if (input) input.classList.remove('is-invalid');
+        if (err) err.textContent = '';
+      });
+    }
+
+    function showError(input, errEl, message) {
+      if (input) input.classList.add('is-invalid');
+      if (errEl) errEl.textContent = message;
+    }
+
+    dom.inquiryForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      clearErrors();
+
+      const name = dom.inquiryName ? dom.inquiryName.value.trim() : '';
+      const email = dom.inquiryEmail ? dom.inquiryEmail.value.trim() : '';
+      const message = dom.inquiryMessage ? dom.inquiryMessage.value.trim() : '';
+      const artId = dom.inquiryArtwork ? dom.inquiryArtwork.value : 'general';
+      const artwork = PAINTING_MAP[artId];
+      const artLabel = artwork
+        ? 'Cat. ' + artwork.catalogNumber + ' — ' + artwork.title + ' (' + artwork.mediumLabel + ')'
+        : 'General Inquiry / Commission';
+
+      let valid = true;
+      if (!name) {
+        showError(dom.inquiryName, dom.errorName, 'Please enter your name.');
+        valid = false;
+      }
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showError(dom.inquiryEmail, dom.errorEmail, 'Please enter a valid email address.');
+        valid = false;
+      }
+      if (!message || message.length < 6) {
+        showError(dom.inquiryMessage, dom.errorMessage, 'Please write a short note or question.');
+        valid = false;
+      }
+      if (!valid) return;
+
+      lastFormattedNote =
+        'Gallery Inquiry — Suman Srivastava Art\n' +
+        'Artwork: ' + artLabel + '\n' +
+        'From: ' + name + ' <' + email + '>\n\n' +
+        message;
+
+      if (dom.notePreview) dom.notePreview.textContent = lastFormattedNote;
+
+      if (ARTIST.contactEmail && dom.mailtoNoteBtn) {
+        dom.mailtoNoteBtn.href =
+          'mailto:' + ARTIST.contactEmail +
+          '?subject=' + encodeURIComponent('Gallery Inquiry: ' + artLabel) +
+          '&body=' + encodeURIComponent(lastFormattedNote);
+        dom.mailtoNoteBtn.hidden = false;
+      }
+
+      const formData = new FormData(dom.inquiryForm);
+      const encoded = new URLSearchParams(formData).toString();
+
+      if (dom.inquirySubmitBtn) {
+        dom.inquirySubmitBtn.disabled = true;
+        dom.inquirySubmitBtn.textContent = 'Sending…';
+      }
+
+      const isLocalPreview = window.location.protocol === 'file:';
+
+      const finish = (delivered) => {
+        if (dom.inquirySubmitBtn) {
+          dom.inquirySubmitBtn.disabled = false;
+          dom.inquirySubmitBtn.textContent = 'Send Inquiry';
+        }
+        dom.inquiryForm.hidden = true;
+        if (dom.inquiryConfirmation) dom.inquiryConfirmation.hidden = false;
+
+        if (delivered) {
+          if (dom.confirmationTitle) dom.confirmationTitle.textContent = 'Inquiry Sent';
+          if (dom.confirmationSub) {
+            dom.confirmationSub.textContent =
+              'Thank you for writing. Your message has been delivered to Suman Srivastava’s studio.';
+          }
+          showToast('Inquiry delivered');
+        } else {
+          if (dom.confirmationTitle) dom.confirmationTitle.textContent = 'Note Ready to Share';
+          if (dom.confirmationSub) {
+            dom.confirmationSub.textContent =
+              'Direct form delivery is only active on the live Netlify host. Copy your formatted note below or send it on Instagram @' +
+              (ARTIST.instagramHandle || 'kalabysuman') + '.';
+          }
+        }
+      };
+
+      if (isLocalPreview) {
+        finish(false);
         return;
       }
-      if (findPaintingById(hashId)) {
-        if (!state.lightboxOpen || (getLightboxList()[state.lightboxIndex] || {}).id !== hashId) {
-          openLightboxById(hashId, null);
+
+      fetch('/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: encoded
+      })
+        .then((res) => finish(res.ok))
+        .catch(() => finish(false));
+    });
+
+    if (dom.copyNoteBtn) {
+      dom.copyNoteBtn.addEventListener('click', () => {
+        if (!lastFormattedNote) return;
+        copyText(lastFormattedNote, () => showToast('Formatted note copied'));
+      });
+    }
+
+    if (dom.newNoteBtn) {
+      dom.newNoteBtn.addEventListener('click', () => {
+        if (dom.inquiryConfirmation) dom.inquiryConfirmation.hidden = true;
+        dom.inquiryForm.hidden = false;
+        dom.inquiryForm.reset();
+        clearErrors();
+      });
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     Cinematic Auto-Playing Exhibition Showreel
+     ------------------------------------------------------------------------ */
+  function buildShowreelSlides(mode) {
+    if (mode === 'all') {
+      return PAINTINGS.map((painting) => ({
+        type: 'painting',
+        duration: SHOWREEL_SLIDE_MS,
+        painting,
+        label: getMediumName(painting.medium).toUpperCase()
+      }));
+    }
+
+    const highlightPaintings = HIGHLIGHT_IDS.map((id) => PAINTING_MAP[id]).filter(Boolean);
+    const slides = [{
+      type: 'intro',
+      duration: SHOWREEL_INTRO_MS,
+      label: 'INTRO'
+    }];
+
+    highlightPaintings.forEach((painting) => {
+      slides.push({
+        type: 'painting',
+        duration: SHOWREEL_SLIDE_MS,
+        painting,
+        label: getMediumName(painting.medium).toUpperCase()
+      });
+    });
+
+    return slides;
+  }
+
+  function cancelShowreelLoop() {
+    if (state.showreelRafId !== null) {
+      cancelAnimationFrame(state.showreelRafId);
+      state.showreelRafId = null;
+    }
+  }
+
+  function preloadSlideImage(index) {
+    const slides = state.showreelSlides;
+    if (!slides.length) return;
+    const target = slides[(index + slides.length) % slides.length];
+    if (target && target.type === 'painting' && target.painting && target.painting.image) {
+      const pre = new Image();
+      pre.src = target.painting.image;
+    }
+  }
+
+  function renderShowreelProgressBar() {
+    if (!dom.showreelProgressBar) return;
+    const slides = state.showreelSlides;
+    dom.showreelProgressBar.innerHTML = '';
+    dom.showreelProgressBar.classList.toggle('is-dense', slides.length > 15);
+
+    slides.forEach((slide, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sr-segment';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', String(idx === state.showreelIndex));
+      btn.setAttribute(
+        'aria-label',
+        slide.type === 'intro'
+          ? 'Jump to opening title card'
+          : 'Jump to ' + slide.painting.title
+      );
+
+      const track = document.createElement('span');
+      track.className = 'sr-segment-track';
+
+      const fill = document.createElement('span');
+      fill.className = 'sr-segment-fill';
+
+      track.appendChild(fill);
+      btn.appendChild(track);
+      btn.addEventListener('click', () => goToShowreelSlide(idx));
+      dom.showreelProgressBar.appendChild(btn);
+    });
+
+    updateShowreelProgressVisuals(0);
+  }
+
+  function updateShowreelProgressVisuals(activeFraction) {
+    if (!dom.showreelProgressBar) return;
+    const segments = dom.showreelProgressBar.children;
+    for (let i = 0; i < segments.length; i += 1) {
+      const seg = segments[i];
+      const fill = seg.querySelector('.sr-segment-fill');
+      const isDone = i < state.showreelIndex;
+      const isCurrent = i === state.showreelIndex;
+      seg.classList.toggle('is-done', isDone);
+      seg.setAttribute('aria-selected', String(isCurrent));
+      if (fill) {
+        if (isDone) fill.style.transform = 'scaleX(1)';
+        else if (isCurrent) fill.style.transform = 'scaleX(' + activeFraction.toFixed(4) + ')';
+        else fill.style.transform = 'scaleX(0)';
+      }
+    }
+  }
+
+  function syncPlayButtonUI() {
+    if (!dom.showreelModal) return;
+    dom.showreelModal.classList.toggle('is-paused', !state.showreelPlaying);
+    if (dom.showreelPlayBtn) {
+      dom.showreelPlayBtn.setAttribute('aria-pressed', String(state.showreelPlaying));
+      dom.showreelPlayBtn.setAttribute(
+        'aria-label',
+        state.showreelPlaying ? 'Pause showreel' : 'Play showreel'
+      );
+    }
+    if (dom.showreelPlayIcon) dom.showreelPlayIcon.textContent = state.showreelPlaying ? '❚❚' : '▶';
+    if (dom.showreelPlayLabel) dom.showreelPlayLabel.textContent = state.showreelPlaying ? 'Pause' : 'Play';
+  }
+
+  function applyKenBurns(frameEl, slideIndex) {
+    if (!frameEl) return;
+    frameEl.classList.remove('kb-0', 'kb-1', 'kb-2', 'kb-3');
+    void frameEl.offsetWidth;
+    frameEl.classList.add('kb-' + (slideIndex % 4));
+  }
+
+  function showCurrentShowreelSlide(immediate) {
+    const slide = state.showreelSlides[state.showreelIndex];
+    if (!slide) return;
+
+    if (dom.showreelCounter) dom.showreelCounter.textContent = slide.label;
+
+    if (slide.type === 'intro') {
+      if (dom.showreelArtStage) dom.showreelArtStage.hidden = true;
+      if (dom.showreelCaption) dom.showreelCaption.hidden = true;
+      if (dom.showreelInspectBtn) dom.showreelInspectBtn.hidden = true;
+
+      if (dom.showreelTitleCard) {
+        dom.showreelTitleCard.hidden = false;
+        dom.showreelTitleCard.setAttribute('aria-hidden', 'false');
+        dom.showreelTitleCard.style.animation = 'none';
+        void dom.showreelTitleCard.offsetWidth;
+        dom.showreelTitleCard.style.animation = '';
+      }
+
+      preloadSlideImage(state.showreelIndex + 1);
+      return;
+    }
+
+    const painting = slide.painting;
+    if (dom.showreelTitleCard) {
+      dom.showreelTitleCard.hidden = true;
+      dom.showreelTitleCard.setAttribute('aria-hidden', 'true');
+    }
+    if (dom.showreelArtStage) dom.showreelArtStage.hidden = false;
+    if (dom.showreelInspectBtn) dom.showreelInspectBtn.hidden = false;
+
+    const incomingSlot = immediate
+      ? state.showreelActiveSlot
+      : (state.showreelActiveSlot === 'a' ? 'b' : 'a');
+    const outgoingSlot = incomingSlot === 'a' ? 'b' : 'a';
+
+    const incomingFrame = incomingSlot === 'a' ? dom.showreelFrameA : dom.showreelFrameB;
+    const incomingImg = incomingSlot === 'a' ? dom.showreelImgA : dom.showreelImgB;
+    const outgoingFrame = outgoingSlot === 'a' ? dom.showreelFrameA : dom.showreelFrameB;
+
+    if (incomingImg) {
+      incomingImg.src = painting.image;
+      incomingImg.alt = painting.title + ', ' + painting.mediumLabel + ' by Suman Srivastava';
+    }
+
+    if (outgoingFrame && outgoingFrame !== incomingFrame) {
+      outgoingFrame.classList.remove('is-active');
+    }
+
+    if (incomingFrame) {
+      applyKenBurns(incomingFrame, state.showreelIndex);
+      incomingFrame.classList.add('is-active');
+    }
+
+    state.showreelActiveSlot = incomingSlot;
+
+    if (dom.showreelCaption) {
+      dom.showreelCaption.hidden = false;
+      dom.showreelCaption.style.animation = 'none';
+      void dom.showreelCaption.offsetWidth;
+      dom.showreelCaption.style.animation = '';
+    }
+    if (dom.showreelCat) dom.showreelCat.textContent = 'CAT. ' + painting.catalogNumber;
+    if (dom.showreelMediumDot) dom.showreelMediumDot.style.background = getMediumAccent(painting.medium);
+    if (dom.showreelMediumName) dom.showreelMediumName.textContent = getMediumName(painting.medium);
+    if (dom.showreelYear) dom.showreelYear.textContent = painting.year;
+    if (dom.showreelTitle) dom.showreelTitle.textContent = painting.title;
+    if (dom.showreelStory) dom.showreelStory.textContent = painting.story || '';
+
+    preloadSlideImage(state.showreelIndex + 1);
+  }
+
+  function showreelTick(now) {
+    if (!state.showreelOpen || !state.showreelPlaying) {
+      state.showreelRafId = null;
+      return;
+    }
+
+    const slide = state.showreelSlides[state.showreelIndex];
+    if (!slide) {
+      state.showreelRafId = null;
+      return;
+    }
+
+    const delta = Math.max(0, now - state.showreelLastTick);
+    state.showreelLastTick = now;
+    state.showreelElapsedMs += delta;
+
+    const frac = Math.min(1, state.showreelElapsedMs / slide.duration);
+    updateShowreelProgressVisuals(frac);
+
+    if (state.showreelElapsedMs >= slide.duration) {
+      state.showreelElapsedMs = 0;
+      state.showreelIndex = (state.showreelIndex + 1) % state.showreelSlides.length;
+      showCurrentShowreelSlide(false);
+      updateShowreelProgressVisuals(0);
+    }
+
+    state.showreelRafId = requestAnimationFrame(showreelTick);
+  }
+
+  function startShowreelLoop() {
+    cancelShowreelLoop();
+    state.showreelPlaying = true;
+    state.showreelLastTick = performance.now();
+    syncPlayButtonUI();
+    state.showreelRafId = requestAnimationFrame(showreelTick);
+  }
+
+  function pauseShowreelLoop() {
+    cancelShowreelLoop();
+    state.showreelPlaying = false;
+    syncPlayButtonUI();
+  }
+
+  function toggleShowreelPlay() {
+    if (!state.showreelOpen) return;
+    if (state.showreelPlaying) pauseShowreelLoop();
+    else startShowreelLoop();
+  }
+
+  function goToShowreelSlide(index) {
+    const len = state.showreelSlides.length;
+    if (!len) return;
+    const prevWasIntro = state.showreelSlides[state.showreelIndex] && state.showreelSlides[state.showreelIndex].type === 'intro';
+    state.showreelIndex = ((index % len) + len) % len;
+    state.showreelElapsedMs = 0;
+    state.showreelLastTick = performance.now();
+    showCurrentShowreelSlide(prevWasIntro);
+    updateShowreelProgressVisuals(0);
+    if (state.showreelPlaying) {
+      cancelShowreelLoop();
+      state.showreelRafId = requestAnimationFrame(showreelTick);
+    }
+  }
+
+  function setShowreelMode(mode) {
+    if (mode !== 'highlights' && mode !== 'all') return;
+    state.showreelMode = mode;
+    state.showreelSlides = buildShowreelSlides(mode);
+    state.showreelIndex = 0;
+    state.showreelElapsedMs = 0;
+    state.showreelLastTick = performance.now();
+
+    if (dom.showreelModal) {
+      dom.showreelModal.querySelectorAll('[data-reel-mode]').forEach((btn) => {
+        const active = btn.dataset.reelMode === mode;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    }
+
+    renderShowreelProgressBar();
+    showCurrentShowreelSlide(true);
+    if (state.showreelPlaying) {
+      cancelShowreelLoop();
+      state.showreelRafId = requestAnimationFrame(showreelTick);
+    }
+  }
+
+  function openShowreel(triggerEl) {
+    if (!dom.showreelModal) return;
+    state.showreelLastFocused = triggerEl || document.activeElement;
+    state.showreelOpen = true;
+    state.showreelMode = 'highlights';
+    state.showreelSlides = buildShowreelSlides('highlights');
+    state.showreelIndex = 0;
+    state.showreelElapsedMs = 0;
+    state.showreelActiveSlot = 'a';
+
+    dom.showreelModal.querySelectorAll('[data-reel-mode]').forEach((btn) => {
+      const active = btn.dataset.reelMode === 'highlights';
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+
+    renderShowreelProgressBar();
+    showCurrentShowreelSlide(true);
+
+    dom.showreelModal.hidden = false;
+    dom.showreelModal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+
+    requestAnimationFrame(() => {
+      dom.showreelModal.classList.add('is-open');
+      if (dom.showreelCloseBtn) dom.showreelCloseBtn.focus();
+    });
+
+    startShowreelLoop();
+  }
+
+  function closeShowreel(skipRestoreFocus) {
+    if (!dom.showreelModal || !state.showreelOpen) return;
+    state.showreelOpen = false;
+    cancelShowreelLoop();
+    state.showreelPlaying = false;
+    syncPlayButtonUI();
+
+    dom.showreelModal.classList.remove('is-open');
+    dom.showreelModal.setAttribute('aria-hidden', 'true');
+    if (!state.lightboxOpen) document.body.style.overflow = '';
+
+    setTimeout(() => {
+      if (!state.showreelOpen) dom.showreelModal.hidden = true;
+    }, 300);
+
+    if (!skipRestoreFocus && state.showreelLastFocused && typeof state.showreelLastFocused.focus === 'function') {
+      state.showreelLastFocused.focus();
+    }
+  }
+
+  function initShowreel() {
+    if (!dom.showreelModal) return;
+
+    dom.showreelModal.querySelectorAll('[data-reel-mode]').forEach((btn) => {
+      if (btn.dataset.reelMode === 'highlights') {
+        btn.textContent = 'Highlights';
+      } else if (btn.dataset.reelMode === 'all') {
+        btn.textContent = 'Full Collection';
+      }
+    });
+
+    if (dom.heroTourTrigger) {
+      dom.heroTourTrigger.addEventListener('click', () => openShowreel(dom.heroTourTrigger));
+    }
+
+    if (dom.studioTourTrigger) {
+      dom.studioTourTrigger.addEventListener('click', () => openShowreel(dom.studioTourTrigger));
+    }
+
+    if (dom.drawerTourTrigger) {
+      dom.drawerTourTrigger.addEventListener('click', () => {
+        if (dom.drawerToggle && dom.drawer) {
+          dom.drawerToggle.setAttribute('aria-expanded', 'false');
+          dom.drawer.hidden = true;
+        }
+        openShowreel(dom.drawerToggle || dom.drawerTourTrigger);
+      });
+    }
+
+    if (dom.showreelCloseBtn) dom.showreelCloseBtn.addEventListener('click', () => closeShowreel(false));
+    if (dom.showreelBackdrop) dom.showreelBackdrop.addEventListener('click', () => closeShowreel(false));
+    if (dom.showreelPlayBtn) dom.showreelPlayBtn.addEventListener('click', toggleShowreelPlay);
+    if (dom.showreelPrevBtn) dom.showreelPrevBtn.addEventListener('click', () => goToShowreelSlide(state.showreelIndex - 1));
+    if (dom.showreelNextBtn) dom.showreelNextBtn.addEventListener('click', () => goToShowreelSlide(state.showreelIndex + 1));
+
+    dom.showreelModal.querySelectorAll('[data-reel-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => setShowreelMode(btn.dataset.reelMode));
+    });
+
+    if (dom.showreelInspectBtn) {
+      dom.showreelInspectBtn.addEventListener('click', () => {
+        const currentSlide = state.showreelSlides[state.showreelIndex];
+        if (!currentSlide || currentSlide.type !== 'painting' || !currentSlide.painting) return;
+
+        const targetPainting = currentSlide.painting;
+        const paintingList = state.showreelSlides
+          .filter((s) => s.type === 'painting' && s.painting)
+          .map((s) => s.painting);
+        const listIdx = paintingList.findIndex((p) => p.id === targetPainting.id);
+        const opener = state.showreelLastFocused;
+
+        closeShowreel(true);
+        openLightbox(paintingList.length ? paintingList : PAINTINGS, listIdx >= 0 ? listIdx : 0);
+        if (opener) state.lastFocused = opener;
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (!state.showreelOpen) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeShowreel(false);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        goToShowreelSlide(state.showreelIndex + 1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        goToShowreelSlide(state.showreelIndex - 1);
+      } else if (e.key === ' ' || e.code === 'Space') {
+        const active = document.activeElement;
+        const isOtherButton = active && active.tagName === 'BUTTON' && active !== dom.showreelPlayBtn;
+        if (!isOtherButton) {
+          e.preventDefault();
+          toggleShowreelPlay();
         }
       }
-    };
-
-    window.addEventListener('hashchange', syncFromHash);
-    syncFromHash();
+    });
   }
 
-  /* --------------------------------------------------------------------------
-     Initialize Gallery
-     -------------------------------------------------------------------------- */
-  function init() {
-    initHeader();
-    hydrateInstagramLinks();
-    renderHero();
-    initHeroTilt();
-    renderFilters();
-    renderSampleNotice();
-    renderCollection(false);
-    initShowcaseInteractions();
-    renderMediums();
-    renderStory();
-    initInquirySection();
-    initLightbox();
-    initScrollProgress();
-    initScrollReveals();
+  /* ------------------------------------------------------------------------
+     Safe Scroll Reveals (with immediate check + 1600ms safety fallback)
+     ------------------------------------------------------------------------ */
+  function initReveals() {
+    const items = Array.prototype.slice.call(document.querySelectorAll('[data-reveal]'));
+    if (!items.length) return;
+
+    const prefersReduced =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !('IntersectionObserver' in window)) {
+      items.forEach((el) => el.classList.add('is-visible'));
+      return;
+    }
+
+    document.documentElement.classList.add('reveal-ready');
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -24px 0px' }
+    );
+
+    items.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight * 0.96 && rect.bottom > 0) {
+        el.classList.add('is-visible');
+      } else {
+        observer.observe(el);
+      }
+    });
+
+    /* Safety fallback: ensure zero sections ever stay stuck invisible */
+    setTimeout(() => {
+      items.forEach((el) => el.classList.add('is-visible'));
+    }, 1600);
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
+  /* ------------------------------------------------------------------------
+     Initialize All Modules
+     ------------------------------------------------------------------------ */
+  hydrateArtistMeta();
+  initTopbar();
+  renderFilters();
+  updateSpotlight();
+  renderCollection();
+  initCarouselControls();
+  initCutoutTriggers();
+  initLightbox();
+  initShowreel();
+  initInquiryForm();
+  initReveals();
 })();
