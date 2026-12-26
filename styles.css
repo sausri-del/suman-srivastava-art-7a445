@@ -17,8 +17,8 @@
   --sage: #84A9AA;
   --sage-deep: #6C9192;
 
-  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
-  --font-italic: 'Playfair Display', Georgia, serif;
+  --font-display: 'Lora', Georgia, 'Times New Roman', serif;
+  --font-italic: 'Lora', Georgia, serif;
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
@@ -465,8 +465,8 @@ a {
   align-items: center;
   white-space: nowrap;
   font-family: var(--font-display);
-  font-size: clamp(1.28rem, 2vw, 1.68rem);
-  letter-spacing: 0.16em;
+  font-size: clamp(1.32rem, 2.1vw, 1.72rem);
+  letter-spacing: 0.14em;
   font-weight: 700;
   line-height: 1;
 }
@@ -775,9 +775,9 @@ a {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: clamp(2.8rem, 5.2vw, 4.9rem);
+  font-size: clamp(2.55rem, 4.6vw, 4.35rem);
   line-height: 1.04;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   text-transform: uppercase;
   color: var(--ink);
 }
@@ -792,8 +792,8 @@ a {
 
 /* Hero Stagger Entrance */
 .hero-stagger {
-  animation: heroRise 0.85s var(--ease-editorial) both;
-  animation-delay: calc(var(--stagger, 0) * 90ms + 80ms);
+  animation: heroRise 0.55s var(--ease-editorial) both;
+  animation-delay: calc(var(--stagger, 0) * 55ms + 40ms);
 }
 
 @keyframes heroRise {
@@ -3306,7 +3306,7 @@ html.reveal-ready [data-reveal].is-visible {
   }
 
   .hero-title {
-    font-size: clamp(2rem, 9vw, 2.65rem);
+    font-size: clamp(1.85rem, 8.2vw, 2.45rem);
     line-height: 1.08;
   }
 
@@ -3724,7 +3724,8 @@ html.reveal-ready [data-reveal].is-visible {
 
 /* Mobile Single Card View (< 640px) */
 @media (max-width: 639px) {
-  .didone-indent {
+  .didone-indent,
+  .hero-title-indent {
     padding-left: 0;
   }
 
